@@ -84,11 +84,11 @@ final class TestPki
     /**
      * OCSP isteğine ara sertifika adına yanıt verir; $iptal verilirse sertifika iptal edilmiş görünür.
      */
-    public function ocspYaniti(string $istek, ?\DateTimeImmutable $iptal = null): string
+    public function ocspYaniti(string $istek, ?\DateTimeImmutable $iptal = null, bool $bilinmiyor = false): string
     {
         $kimlik = Der::tek(Der::tek(Der::tek(Der::tek($istek)["icerik"])["icerik"])["icerik"])["icerik"];
         $simdi = gmdate('YmdHis').'Z';
-        $durum = $iptal === null ? "\x80\x00" : Der::kodla(0xA1, Der::kodla(0x18, $iptal->setTimezone(new \DateTimeZone('UTC'))->format('YmdHis').'Z'));
+        $durum = $bilinmiyor ? "\x82\x00" : ($iptal === null ? "\x80\x00" : Der::kodla(0xA1, Der::kodla(0x18, $iptal->setTimezone(new \DateTimeZone('UTC'))->format('YmdHis').'Z')));
 
         $tbs = Der::kodla(0x30,
             Der::kodla(0xA1, $this->konu($this->ara))

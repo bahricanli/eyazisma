@@ -188,7 +188,7 @@ foreach ($denetleyici->denetle($imza, $paket->paketOzeti()) as $imzaci) {
 }
 ```
 
-İmza anı, imzanın zaman damgası varsa damganın zamanıdır; imzadan sonra iptal edilen sertifikanın imzası geçerli sayılır. İptal sunucusuna ulaşılamazsa durum `Bilinmiyor` olur, imza reddedilmez (`reddedilmeli()` false). HTTP istekleri `Contracts\HttpIstemci` ile değiştirilebilir.
+İmza anı, imzanın zaman damgası varsa damganın zamanıdır; imzadan sonra iptal edilen sertifikanın imzası geçerli sayılır. İptal denetimi önce OCSP'yi dener; sunucu ulaşılamazsa ya da "unknown" derse (bir kez yeniden denendikten sonra) CRL'e bakar. İkisi de sonuç vermezse durum `Bilinmiyor` olur, imza reddedilmez (`reddedilmeli()` false). HTTP istekleri `Contracts\HttpIstemci` ile değiştirilebilir.
 
 ## Laravel
 

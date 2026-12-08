@@ -84,6 +84,57 @@ class DenetimTest extends TestCase
         $this->assertSame(IptalDurumu::IptalEdildi, $ikinci->iptal);
     }
 
+    public function test_ocsp_unknown_falls_back_to_crl(): void
+    {
+        [, $gecerli] = self::$pki->imzaci(['commonName' => 'A'], 1006);
+        [, $iptalli] = self::$pki->imzaci(['commonName' => 'B'], 1007);
+        $pki = self::$pki;
+        $http = new SahteHttpIstemci([
+            'http://ocsp.test/' => fn (string $istek) => $pki->ocspYaniti($istek, null, true),
+            'http://crl.test/' => $pki->crl([1007]),
+            'http://depo.test/ara.crt' => $pki->ara,
+        ]);
+        $denetleyici = new SertifikaDenetleyici([$pki->kok], $http);
+
+        $birinci = $denetleyici->denetle(Sertifika::pemden($gecerli));
+        $ikinci = $denetleyici->denetle(Sertifika::pemden($iptalli));
+
+        $this->assertSame([IptalDurumu::Gecerli, 'crl'], [$birinci->iptal, $birinci->iptalKaynagi]);
+        $this->assertSame(IptalDurumu::IptalEdildi, $ikinci->iptal);
+    }
+
+    public function test_ocsp_unknown_is_retried_once_before_crl(): void
+    {
+        [, $gecerli] = self::$pki->imzaci(['commonName' => 'A'], 1008);
+        $pki = self::$pki;
+        $sayac = 0;
+        $http = new SahteHttpIstemci([
+            'http://ocsp.test/' => function (string $istek) use ($pki, &$sayac) {
+                return $pki->ocspYaniti($istek, null, ++$sayac === 1);
+            },
+            'http://depo.test/ara.crt' => $pki->ara,
+        ]);
+
+        $sonuc = (new SertifikaDenetleyici([$pki->kok], $http))->denetle(Sertifika::pemden($gecerli));
+
+        $this->assertSame([IptalDurumu::Gecerli, 'ocsp', 2], [$sonuc->iptal, $sonuc->iptalKaynagi, $sayac]);
+    }
+
+    public function test_ocsp_unknown_without_a_usable_crl_stays_unknown(): void
+    {
+        [, $gecerli] = self::$pki->imzaci(['commonName' => 'A'], 1009);
+        $pki = self::$pki;
+        $http = new SahteHttpIstemci([
+            'http://ocsp.test/' => fn (string $istek) => $pki->ocspYaniti($istek, null, true),
+            'http://depo.test/ara.crt' => $pki->ara,
+        ]);
+
+        $sonuc = (new SertifikaDenetleyici([$pki->kok], $http))->denetle(Sertifika::pemden($gecerli));
+
+        $this->assertSame(IptalDurumu::Bilinmiyor, $sonuc->iptal);
+        $this->assertFalse($sonuc->reddedilmeli());
+    }
+
     public function test_unknown_root_is_not_trusted(): void
     {
         [, $pem] = self::$pki->imzaci(['commonName' => 'A'], 1006);

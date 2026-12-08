@@ -87,17 +87,7 @@ final class SertifikaDenetleyici
         $iptal = [IptalDurumu::Bilinmiyor, null, null, null];
 
         if ($yayinci !== null) {
-            try {
-                $iptal = $this->ocsp($sertifika, $yayinci);
-            } catch (Throwable $hata) {
-                $hatalar[] = 'OCSP: '.$hata->getMessage();
-
-                try {
-                    $iptal = $this->crl($sertifika, $yayinci, $zaman);
-                } catch (Throwable $hata) {
-                    $hatalar[] = 'CRL: '.$hata->getMessage();
-                }
-            }
+            $iptal = $this->iptalDurumu($sertifika, $yayinci, $zaman, $hatalar);
         }
 
         [$durum, $kaynak, $iptalTarihi, $kanit] = $iptal;
@@ -108,6 +98,46 @@ final class SertifikaDenetleyici
         }
 
         return new SertifikaDenetimi($sertifika, $zincir, $zincirGecerli, $sureGecerli, $durum, $kaynak, $iptalTarihi, $zaman, $hatalar, $kanit);
+    }
+
+    /**
+     * Önce OCSP, ulaşılamazsa ya da "bilinmiyor" derse CRL. Bazı sunucular (arkasındaki düğümler
+     * eşzamanlı değilse) aynı sertifika için dönüşümlü "good" ve "unknown" yanıtı verir; bu yüzden
+     * "unknown" bir kez yeniden denenir, hâlâ "unknown" ise CRL'e bakılır.
+     *
+     * @param  list<string>  $hatalar
+     * @return array{0: IptalDurumu, 1: ?string, 2: ?DateTimeImmutable, 3: ?string}
+     */
+    private function iptalDurumu(Sertifika $sertifika, Sertifika $yayinci, DateTimeImmutable $zaman, array &$hatalar): array
+    {
+        $ocsp = null;
+
+        for ($deneme = 0; $deneme < 2; $deneme++) {
+            try {
+                $ocsp = $this->ocsp($sertifika, $yayinci);
+            } catch (Throwable $hata) {
+                $hatalar[] = 'OCSP: '.$hata->getMessage();
+                $ocsp = null;
+
+                break;
+            }
+
+            if ($ocsp[0] !== IptalDurumu::Bilinmiyor) {
+                return $ocsp;
+            }
+        }
+
+        if ($ocsp !== null) {
+            $hatalar[] = 'OCSP: sunucu sertifika için "bilinmiyor" yanıtı verdi.';
+        }
+
+        try {
+            return $this->crl($sertifika, $yayinci, $zaman);
+        } catch (Throwable $hata) {
+            $hatalar[] = 'CRL: '.$hata->getMessage();
+        }
+
+        return $ocsp ?? [IptalDurumu::Bilinmiyor, null, null, null];
     }
 
     /**
