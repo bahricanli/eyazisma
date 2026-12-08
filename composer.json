@@ -1,5 +1,6 @@
 {
     "name": "bahricanli/eyazisma",
+    "version": "0.3.1",
     "description": "e-Yazışma Paketi (EYP 2.x ve 1.x) oluşturma, okuma ve doğrulama; Laravel desteğiyle",
     "keywords": [
         "eyazisma",
