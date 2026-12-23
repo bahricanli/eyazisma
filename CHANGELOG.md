@@ -2,6 +2,10 @@
 
 ## [Yayımlanmadı]
 
+### Değişti
+- **Kırıcı:** en düşük PHP sürümü 8.2'den 8.4'e çıktı (`php: ^8.4`). CI yalnız PHP 8.4'te çalışır.
+- Geliştirme bağımlılığı PHPUnit `^13.0` oldu.
+
 ## [0.5.1] - 2026-12-23
 
 ### Eklendi
