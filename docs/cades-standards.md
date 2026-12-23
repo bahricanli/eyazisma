@@ -13,7 +13,7 @@ Hiçbir değer tahmin edilerek tamamlanmamıştır.
 
 | Kaynak | Sürüm | Adres | Durum |
 |---|---|---|---|
-| e-Yazışma Teknik Rehberi | v2.1 (10.06.2024); v2.0 (28.08.2020); v1.3 (26.02.2016) | https://www.resmiyazisma.gov.tr/media/dosya/eyazisma/dokumanlar/e-yazismateknikrehberi2-1.pdf (v2.0: `e-Yazisma_TeknikRehberiv2_0.pdf`, v1.3: `e-Yazisma_Teknik_Rehberi_v1-3.pdf`, aynı klasörde) | **Bekliyor:** adresler site dizininden alındı, PDF'ler henüz okunmadı |
+| e-Yazışma Teknik Rehberi | v2.1 (10.06.2024); v2.0 (28.08.2020); v1.3 (26.02.2016) | https://www.resmiyazisma.gov.tr/media/dosya/eyazisma/dokumanlar/e-yazismateknikrehberi2-1.pdf (v2.0: `e-Yazisma_TeknikRehberiv2_0.pdf`, v1.3: `e-Yazisma_Teknik_Rehberi_v1-3.pdf`, aynı klasörde) | **v2.1 Doğrulandı** (metne çevrilip okundu, bkz. 2.1); v2.0 ve v1.3 okunmadı |
 | Elektronik İmza Kullanım Profilleri Rehberi (P1–P4) | Sürüm 1.0, 1 Ekim 2011 | https://kamusm.bilgem.tubitak.gov.tr/dosyalar/mevzuat/kurul_kararlari/elektronik-imza-kullanim-profilleri-rehberi.pdf | **Doğrulandı** (metne çevrilip okundu) |
 | P2, P3, P4 imza politikaları (rehber PDF'inin içinde) | Sürüm 1.0, geçerlilik başlangıcı 02.07.2012 (Kurul Kararı 2012/DK-15/299) | aynı PDF; resmî kopya: `http://www.eimza.gov.tr/EimzaPolitikalari/216792161015070331.pdf` (P4) | OID **doğrulandı**, özet değeri **engel** (bkz. 4) |
 | ETSI TS 101 733 V1.8.1 (CAdES) | V1.8.1 | https://www.etsi.org/standards | **Bekliyor:** politika bu sürümü adıyla gösteriyor; metin henüz okunmadı |
@@ -34,8 +34,29 @@ Kaynak: Profiller Rehberi, Tablo 1 ve §8.4; P4 politikası §4.1.2, §4.2.1.2�
 - **İptal:** imza sertifikası için ÇİSDuP (OCSP) zorunlu; zincirdeki ESHS sertifikaları için SİL ya da ÇİSDuP.
 - **Zaman damgası:** signingTime'dan en geç 2 saat sonra alınmalı. Doğrulama sırasında sertifika geçerliliği damga
   zamanına göre değerlendirilir; damga anında süresi dolmuş ya da iptalli sertifika imzayı geçersiz kılar.
-- **Ayrık/bitişik:** politika ikisine de izin verir. EYP için tümleşik zorunluluğu rehberden (§1, Teknik Rehber) doğrulanacak.
+- **Ayrık/bitişik:** politika ikisine de izin verir; EYP için tümleşik zorunlu (bkz. 2.1).
 - Doğrulayan taraf eksik imzasız nitelikleri tamamlamak zorundadır (§4.2.2.1). Bu, profil yükseltmenin standartla örtüşen yönüdür.
+
+### 2.1 EYP Teknik Rehberi v2.1'in CAdES maddeleri
+
+Kaynak: Teknik Rehber v2.1, §6.2.1.4–§6.2.1.8 (dipnotlar 1–3) ve "Paket Özeti"/"Nihai Özet" bölümleri.
+
+- **Elektronik İmza:** "Paket Özeti"nin imzalanmasıyla oluşan **CAdES tümleşik imza**, **P4 (CAdES-X Long)**.
+  Pakette tam bir tane bulunur. **Seri ve paralel imzalama** bu bileşende kullanılabilir.
+- **Paraf Elektronik İmza** (isteğe bağlı, en fazla bir): "Paraf Özeti"nin imzası, aynı biçimde P4 CAdES-X Long tümleşik imza.
+  Seri ve paralel imzalama kullanılabilir.
+- **Elektronik Mühür:** "Nihai Özet"in kurum mühür sertifikasıyla imzası, CAdES tümleşik imza, **P4 (CAdES-A)**;
+  belge saklandığı sürece **arşiv imzası yenilenir**. Mühürde seri ve paralel imzalama **kullanılamaz**. Pakette tam bir
+  tane bulunur ve 2.0'dan beri zorunludur.
+- **İstisna:** TSK, Jandarma, Sahil Güvenlik, MİT, Emniyet ve Dışişleri için (23/10/2010 tarihli 27738 sayılı Resmî
+  Gazete yönetmeliği) imza ve mühürde **P3** kullanılabilir. Yani README'deki "P4" varsayılandır; "Hakkında" sayfasındaki
+  "P3" bu istisnayı anlatıyor.
+- Dipnot: Profiller Rehberi'nin **en güncel hâline uyum zorunlu**; rehber son olarak 02.07.2012 tarihli 2012/DK-15/299
+  sayılı Kurul Kararı ile yayımlanmış.
+- **Özet algoritmaları:** BTK'nın "Elektronik İmza ile İlgili Süreçlere ve Teknik Kriterlere İlişkin Tebliğ"inde
+  tanımlılarla sınırlı. 2.0'dan beri SHA-1 ve RIPEMD-160 yok; Paraf Özeti, Paket Özeti ve Nihai Özet'te her bileşen için
+  **iki farklı algoritmayla iki özet** gerekir ve biri SHA-512 olmalıdır. İmza algoritmalarının (RSA/ECDSA) listesi bu
+  rehberde değil, Tebliğ'de; **Tebliğ okunmadı** (bkz. engel 5).
 
 ## 3. Nitelik OID'leri
 
@@ -60,18 +81,21 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
 
 ## 4. Engeller (uygulamayı durduran eksikler)
 
-1. **Politika özet değeri yok.** EPES için `SignaturePolicyId.sigPolicyHash` gerekir. Rehber PDF'i özeti içermiyor; değer
-   `CMS_216792161015070331.xml` ya da `PDF_SHA256_216792161015070331.hash` dosyalarında (eimza.gov.tr). Bu dosyalar henüz
-   alınmadı. Özet uydurulmayacak; alınana kadar P4 EPES üretimi kapalı, politika özeti çağıranın verdiği ve doğrulanan
-   bir değer olarak tasarlanacak.
-2. **Teknik Rehber v2.1 okunmadı.** EYP imzası ve mührü için hangi profilin ve politikanın zorunlu olduğu orada yazıyor.
-3. **Profil adı çelişkisi.** README imza için "P4, CAdES-X Long" diyor. resmiyazisma.gov.tr "Hakkında" sayfası ise
-   "P3 tipi (CAdES-X Long)" yazıyor. Profiller Rehberi'ne göre P3 de ES-XL, ama kesinleşme süresi bekler ve OID'i
-   farklı. Hangisinin doğru olduğu Teknik Rehber v2.1 ile netleşmeden `Surum` bazlı profil seçimi kodlanmayacak.
-4. **Elektronik mühür (CAdES-A) politikası bilinmiyor.** README mühür için "P4, CAdES-A" diyor. Profiller Rehberi'nde
-   CAdES-A tanımı yok; arşiv zaman damgası varyantı (V2/V3) ve politikası kaynakta bulunmadı.
-5. **ETSI TS 101 733 V1.8.1 ve EN 319 122 okunmadı.** X Long ve A için kesin hash girdileri (§6.3.5 ve sonrası) bu
-   metinlerden çıkarılacak; şimdilik uygulanmaz.
+1. **Politika özet değeri alınamadı.** EPES için `SignaturePolicyId.sigPolicyHash` gerekir. Rehber PDF'i özeti içermiyor;
+   değer `CMS_216792161015070331.xml` ya da `PDF_SHA256_216792161015070331.hash` dosyalarındaydı. Bu dosyaların
+   yayımlandığı `www.eimza.gov.tr` alan adı artık çözümlenmiyor; `kamusm.bilgem.tubitak.gov.tr` ve `www.btk.gov.tr`
+   altındaki aynı yollar 404 veriyor. Özet uydurulmayacak. P4 EPES üretimi, politika özetini **çağıranın verdiği** ve
+   biçimi doğrulanan bir değer olarak tasarlanacak; resmî özet bulunana kadar varsayılan olarak gömülmeyecek.
+   Elde edilmesi gereken: BTK/Kamu SM'den güncel politika dosyaları.
+2. ~~Teknik Rehber v2.1 okunmadı.~~ **Çözüldü**, bkz. 2.1.
+3. ~~Profil adı çelişkisi.~~ **Çözüldü:** varsayılan P4; P3 yalnız yönetmelikte sayılan kurumlar için istisna. Kütüphane
+   profili çağıranın seçeceği bir parametre olarak sunacak, varsayılan P4.
+4. **CAdES-A (mühür) ayrıntısı eksik.** Teknik Rehber "P4 (CAdES-A) ve arşiv imzası yenilenir" diyor. Profiller
+   Rehberi'nde CAdES-A tanımı yok; hangi arşiv zaman damgası varyantının (V2 `...2.48` ya da V3 `0.4.0.1733.2.4`)
+   kullanılacağı, hangi politika OID'inin mühürde yer alacağı kaynakta yazılı değil. Mühür için P4 politikası (X Long için
+   yazılmış) geçerli sayılamaz. Bu belirlenene kadar CAdES-A üretimi yapılmaz, **desteklenmiyor** olarak belgelenir.
+5. **ETSI TS 101 733 V1.8.1, EN 319 122 ve BTK Tebliği okunmadı.** X Long ve A için kesin hash girdileri (§6.3.5 ve
+   sonrası) ile izinli imza/özet algoritmaları bu metinlerden çıkarılacak; şimdilik uygulanmaz.
 6. **Gerçek EYP örnekleri ve resmî araçlar.** Sitede Java ve .NET API'leri (v2.1) ile test platformu
    (https://testeyazisma.tccb.gov.tr/) var. Karşılıklı doğrulama için kullanılacak; çalışma zamanı bağımlılığı değil.
    Erişim yoksa bu bir yayın engeli olarak kalır.
@@ -96,7 +120,8 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
    RSA PKCS#1 v1.5 / RSA-PSS / ECDSA, harici imzalama. Hiçbiri engelli maddeye bağlı değil.
 2. **EPES (sigPolicyId):** politika özeti gelene kadar yalnız çağıranın verdiği, doğrulanmış özetle çalışır.
 3. **T ve X Long (Type 1):** nitelik OID'leri doğrulandı; kesin hash girdileri ETSI TS 101 733 V1.8.1 okunduktan sonra.
-4. **A:** engel 4 ve 5 çözülene kadar yapılmaz; desteklenmeyen olarak belgelenir.
+4. **A:** engel 4 ve 5 çözülene kadar yapılmaz; desteklenmeyen olarak belgelenir. Mühür için bu, yayın kabul
+   kriterini etkiler ("BES/EPES/T/X Long/A üretimi"); kullanıcı kararı gerekir.
 
 Test karşılığı (planlanan): her nitelik için bağımsız doğrulayıcıda (OpenSSL CMS, EU DSS) pozitif/negatif test;
 politika OID'i için `tests/Unit/` altında sabit-değer testi.
