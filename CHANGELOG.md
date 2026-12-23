@@ -1,8 +1,8 @@
 # Değişiklik günlüğü
 
-## [Yayımlanmadı] 0.4.0
+## [Yayımlanmadı]
 
-Hedef sürüm; merge, etiket ve yayın onay bekliyor.
+## [0.4.0] - 2026-12-23
 
 ### Eklendi
 - CAdES-BES / EPES üretimi (`CadesOlusturucu`): imzalı nitelikler, DER SET OF sıralaması, signingCertificateV2, EPES politikası; RSA PKCS#1 v1.5, RSA-PSS ve ECDSA; yeni imzada SHA-1 yok.
@@ -32,3 +32,6 @@ Hedef sürüm; merge, etiket ve yayın onay bekliyor.
 ## 0.3.1 ve öncesi
 
 Bkz. git etiketleri (`v0.2.0`, `v0.3.0`, `v0.3.1`).
+
+[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/bahricanli/eyazisma/compare/v0.3.1...v0.4.0
