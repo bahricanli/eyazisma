@@ -19,7 +19,7 @@ Paket yapısı Cumhurbaşkanlığı'nın yayımladığı [e-Yazışma Teknik Reh
 | Yapar | Yapmaz |
 |---|---|
 | Şifresiz paket üretir: üst yazı, üstveri, ekler, `Core`, özetler; 2.x ya da 1.x yapısında | Özel anahtar ya da PIN tutmaz; imza değeri dışarıda (HSM, akıllı kart, uzak/mobil imza) üretilir |
-| CAdES-BES ve EPES üretir (iki aşamalı, harici imzalama dahil); imzaya zaman damgası ekleyip CAdES-T'ye yükseltir | CAdES-C, X Long ve A **üretmez**; EYP'nin istediği P4 (X Long) imza ve mühür için bunlar dışarıdan gelmelidir |
+| CAdES-BES ve EPES üretir (iki aşamalı, harici imzalama dahil); imzaya zaman damgası ekleyip CAdES-T'ye, ardından canlı toplanan OCSP/CRL kanıtıyla CAdES-C + X Long'a (EYP P4 imzası) yükseltir | CAdES-A (mühür) **üretmez**; mühür için arşiv damgası dışarıdan gelmelidir. Bağımsız doğrulayıcılarla (EU DSS, Kamu SM) çapraz doğrulanmadı |
 | Gerçek CAdES'i profil profil **tespit eder** (BES, EPES, T, C, X Long, A/ATSv2) ve yalnız kanıtla doğrulananı raporlar | ATSv3 / ATSHashIndex doğrulamaz ya da üretmez; mobil imza operatörü, MSSP ya da SOAP entegrasyonu içermez |
 | Paketi okur ve rehberin kurallar listesine göre denetler (yapısal), EYP 2.x için sıkı profil denetimi yapar | Yapısal geçerlilik nitelikli imza ya da hukuki geçerlilik anlamına gelmez |
 | Sertifika yolunu denetler: zincir, basicConstraints, keyUsage, EKU, kritik uzantılar, yaprak ve ara sertifikaların OCSP/CRL iptali | Kök sertifika taşımaz; delta/dolaylı CRL, nameConstraints ve politika işleme desteklenmez (sonuç `belirsiz` olur) |
@@ -94,7 +94,7 @@ $cades = CadesOlusturucu::tamamla($hazirlik, $imzaDegeri);   // imzayı doğrula
 
 `serilestir()` çıktısı saklanıp `CadesHazirlik::coz($metin, $gizliAnahtar)` ile geri yüklenebilir; böylece kullanıcı onayı beklenen (asenkron) imzalar için ara durum tutulur. RSA PKCS#1 v1.5, RSA-PSS ve ECDSA desteklenir, yeni imzada SHA-1 yoktur.
 
-Mevcut `Imzalayici` sözleşmesiyle uyum için `CadesImzalayici` kullanılır; `Paket::imzala()` ve `Paket::muhurle()` değişmeden çalışır. Bir `ZamanDamgasiSaglayici` verilirse sonuç CAdES-T olur:
+Mevcut `Imzalayici` sözleşmesiyle uyum için `CadesImzalayici` kullanılır; `Paket::imzala()` ve `Paket::muhurle()` değişmeden çalışır. Bir `ZamanDamgasiSaglayici` verilirse sonuç CAdES-T olur; ayrıca bir `SertifikaDenetleyici` (`uzunDonem`) verilirse iptal kanıtı canlı toplanıp CAdES-C + X Long'a (EYP P4 imzası) yükseltilir:
 
 ```php
 use BahriCanli\EYazisma\Cades\CadesImzalayici;
@@ -118,7 +118,8 @@ foreach (CadesProfilDenetleyici::incele($cades) as $imzaci) {
     $imzaci->bulgular;                    // neden
 }
 
-$t = CadesProfilYukseltici::tyeYukselt($cades, $zds);   // BES/EPES -> T
+$t  = CadesProfilYukseltici::tyeYukselt($cades, $zds);        // BES/EPES -> T
+$xl = CadesProfilYukseltici::xUzunYukselt($t, $denetleyici);   // T -> C + X Long
 ```
 
 Her imzacı ayrı değerlendirilir. `dogrulandi` yalnız kanıt denetlendiyse verilir (T için damga imzası, özeti ve TSA EKU; C/X Long için başvuruların sertifika ve iptal değerleriyle eşleşmesi; A için ATSv2 arşiv damgası). Nitelik var ama doğrulanamıyorsa `mevcut`, denetimden geçmediyse `gecersiz`; üst profiller bu durumda sağlanmış sayılmaz. Yükseltme imzalı nitelikleri ve imza değerini bayt düzeyinde korur, geçersiz imzayı yükseltmeyi reddeder ve doğrulanmış T varsa yeni damga harcamaz.
@@ -296,7 +297,8 @@ $gelen = EYazisma::ac($yol);
 - 1.x üretiminde 1.3'e özgü `TCYK` alanı ve 1.x mührü üretimi sınanmadı; 1.x okuma, eski İmzager'ın ürettiği gerçek paketlerle denendi.
 - Zaman damgası sahte bir ZDS ile sınandı; TÜRKTRUST ve Kamu SM sunucularıyla canlı denenmedi. Kamu SM'nin `identity` başlığı yayımlanmış bir belgeye değil, istemcisinin davranışına göre yazıldı.
 - Delta CRL, dolaylı ve kısmi CRL, `nameConstraints`, `policyMappings`, `policyConstraints`, `inhibitAnyPolicy` desteklenmez; bunlar `belirsiz` raporlanır.
-- CAdES-C, X Long ve A **üretilmez**; EYP'nin P4 (X Long) imzası ve mühür için bunlar dışarıdan gelmelidir. ATSv3/ATSHashIndex desteklenmez.
+- CAdES-A **üretilmez**; EYP mührü için arşiv zaman damgası dışarıdan gelmelidir. ATSv3/ATSHashIndex desteklenmez. `escTimeStamp` (CAdES-X) üretilmez; P4 bunu istemez.
+- X Long üretimi iptal kanıtını damgadan eski saymaz (`eskiKanitaIzin: true` ile gevşetilir). Bu bir standart maddesi değil, kütüphanenin temkinli tercihidir; CRL ile iptal veren zincirlerde gerekebilir.
 - Profil tespiti ve ATSv2 kuralı iki gerçek EYP 2.x paketiyle doğrulandı; EU DSS, Kamu SM ya da resmî EYP araçlarıyla çapraz doğrulama yapılmadı (yayın öncesi açık iş).
 - P4 politika özeti kütüphaneye gömülü değildir; resmî belgeden alınıp `ImzaPolitikasi`ye verilmelidir.
 - Mobil imza operatörü/MSSP entegrasyonu yoktur; `HariciImzalayici` ve serileştirilebilir `CadesHazirlik` bunun için hazırlıktır.

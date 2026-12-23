@@ -138,7 +138,7 @@ final class SertifikaDenetleyici
      *
      * @param  list<Sertifika>  $zincir
      * @param  list<string>  $hatalar
-     * @return list<array{ad: string, iptal: IptalDurumu, kaynak: ?string}>
+     * @return list<array{ad: string, iptal: IptalDurumu, kaynak: ?string, kanit: ?string, tarih: ?DateTimeImmutable}>
      */
     private function araIptalleri(array $zincir, bool $zincirGecerli, DateTimeImmutable $zaman, array &$hatalar): array
     {
@@ -153,18 +153,18 @@ final class SertifikaDenetleyici
 
             if ($halka->ocspAdresleri() === [] && $halka->crlAdresleri() === []) {
                 $hatalar[] = "{$halka->adSoyad} ara sertifikasında iptal bilgisi adresi (OCSP/CRL) yok.";
-                $sonuc[] = ['ad' => $halka->adSoyad, 'iptal' => IptalDurumu::Bilinmiyor, 'kaynak' => null];
+                $sonuc[] = ['ad' => $halka->adSoyad, 'iptal' => IptalDurumu::Bilinmiyor, 'kaynak' => null, 'kanit' => null, 'tarih' => null];
 
                 continue;
             }
 
-            [$durum, $kaynak, $tarih] = $this->iptalDurumu($halka, $zincir[$i + 1], $zaman, $hatalar);
+            [$durum, $kaynak, $tarih, $kanit] = $this->iptalDurumu($halka, $zincir[$i + 1], $zaman, $hatalar);
 
             if ($durum === IptalDurumu::IptalEdildi && $tarih !== null && $tarih > $zaman) {
                 $durum = IptalDurumu::Gecerli;
             }
 
-            $sonuc[] = ['ad' => $halka->adSoyad, 'iptal' => $durum, 'kaynak' => $kaynak];
+            $sonuc[] = ['ad' => $halka->adSoyad, 'iptal' => $durum, 'kaynak' => $kaynak, 'kanit' => $kanit, 'tarih' => $tarih];
         }
 
         return $sonuc;

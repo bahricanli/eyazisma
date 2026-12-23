@@ -5,6 +5,7 @@ namespace BahriCanli\EYazisma\Cades;
 use BahriCanli\EYazisma\Contracts\HariciImzalayici;
 use BahriCanli\EYazisma\Contracts\Imzalayici;
 use BahriCanli\EYazisma\Contracts\ZamanDamgasiSaglayici;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
 use BahriCanli\EYazisma\Enums\ImzaAlgoritmasi;
 use BahriCanli\EYazisma\Enums\ImzaGirdisi;
 
@@ -12,9 +13,10 @@ use BahriCanli\EYazisma\Enums\ImzaGirdisi;
  * Mevcut `Imzalayici` sözleşmesini (içerik ver, tümleşik CAdES DER al) yeni CAdES üreticisine ve bir
  * `HariciImzalayici`ya bağlar. `Paket::imzala()` ve `Paket::muhurle()` böylece değişmeden kullanılır.
  *
- * Üretilen imza CAdES-BES / EPES'tir; bir `ZamanDamgasiSaglayici` verilirse CAdES-T'ye yükseltilir.
- * EYP'nin istediği P4 (X Long) ve mühür için CAdES-A bu sınıfın kapsamı dışındadır (iptal verisi ve
- * arşiv damgası gerekir); `Paket::profilDenetle()` bu eksiği açıkça raporlar, düşük profil yüksekmiş gibi sunulmaz.
+ * Üretilen imza CAdES-BES / EPES'tir; bir `ZamanDamgasiSaglayici` verilirse CAdES-T'ye, ayrıca bir
+ * `SertifikaDenetleyici` (`uzunDonem`) verilirse iptal kanıtı canlı toplanıp CAdES-C + X Long'a yükseltilir
+ * (EYP P4 imzası). Mühür için CAdES-A bu sınıfın kapsamı dışındadır (arşiv damgası üretilmez);
+ * `Paket::profilDenetle()` eksik profili açıkça raporlar, düşük profil yüksekmiş gibi sunulmaz.
  */
 final class CadesImzalayici implements Imzalayici
 {
@@ -29,6 +31,8 @@ final class CadesImzalayici implements Imzalayici
         private readonly array $zincir = [],
         private readonly ImzaGirdisi $girdi = ImzaGirdisi::HamVeri,
         private readonly ?ZamanDamgasiSaglayici $damga = null,
+        private readonly ?SertifikaDenetleyici $uzunDonem = null,
+        private readonly bool $eskiKanitaIzin = false,
     ) {
     }
 
@@ -47,6 +51,16 @@ final class CadesImzalayici implements Imzalayici
 
         $cades = CadesOlusturucu::tamamla($hazirlik, $this->imzalayici->imzala($hazirlik));
 
-        return $this->damga === null ? $cades : CadesProfilYukseltici::tyeYukselt($cades, $this->damga);
+        if ($this->uzunDonem !== null && $this->damga === null) {
+            throw new \BahriCanli\EYazisma\Exceptions\EYazismaException('X Long için zaman damgası sağlayıcısı gerekir (önce T).');
+        }
+
+        if ($this->damga === null) {
+            return $cades;
+        }
+
+        $cades = CadesProfilYukseltici::tyeYukselt($cades, $this->damga);
+
+        return $this->uzunDonem === null ? $cades : CadesProfilYukseltici::xUzunYukselt($cades, $this->uzunDonem, $this->eskiKanitaIzin);
     }
 }

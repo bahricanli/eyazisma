@@ -17,7 +17,7 @@ final class SertifikaDenetimi
     /**
      * @param  list<Sertifika>  $zincir  yapraktan köke
      * @param  list<string>  $hatalar
-     * @param  list<array{ad: string, iptal: IptalDurumu, kaynak: ?string}>  $halkaIptal  ara sertifikaların iptal durumu (yaprak hariç)
+     * @param  list<array{ad: string, iptal: IptalDurumu, kaynak: ?string, kanit: ?string, tarih: ?\DateTimeImmutable}>  $halkaIptal  ara sertifikaların iptal durumu ve ham kanıtı (yaprak hariç)
      * @param  list<string>  $desteklenmeyen  değerlendirilemeyen kritik uzantılar vb.; sonuç belirsiz olur
      */
     public function __construct(
