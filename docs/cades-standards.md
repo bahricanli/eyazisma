@@ -16,9 +16,11 @@ Hiçbir değer tahmin edilerek tamamlanmamıştır.
 | e-Yazışma Teknik Rehberi | v2.1 (10.06.2024); v2.0 (28.08.2020); v1.3 (26.02.2016) | https://www.resmiyazisma.gov.tr/media/dosya/eyazisma/dokumanlar/e-yazismateknikrehberi2-1.pdf (v2.0: `e-Yazisma_TeknikRehberiv2_0.pdf`, v1.3: `e-Yazisma_Teknik_Rehberi_v1-3.pdf`, aynı klasörde) | **v2.1 Doğrulandı** (metne çevrilip okundu, bkz. 2.1); v2.0 ve v1.3 okunmadı |
 | Elektronik İmza Kullanım Profilleri Rehberi (P1–P4) | Sürüm 1.0, 1 Ekim 2011 | https://kamusm.bilgem.tubitak.gov.tr/dosyalar/mevzuat/kurul_kararlari/elektronik-imza-kullanim-profilleri-rehberi.pdf | **Doğrulandı** (metne çevrilip okundu) |
 | P2, P3, P4 imza politikaları (rehber PDF'inin içinde) | Sürüm 1.0, geçerlilik başlangıcı 02.07.2012 (Kurul Kararı 2012/DK-15/299) | aynı PDF; resmî kopya: `http://www.eimza.gov.tr/EimzaPolitikalari/216792161015070331.pdf` (P4) | OID **doğrulandı**, özet değeri **engel** (bkz. 4) |
-| ETSI TS 101 733 V1.8.1 (CAdES) | V1.8.1 | https://www.etsi.org/standards | **Bekliyor:** politika bu sürümü adıyla gösteriyor; metin henüz okunmadı |
-| ETSI EN 319 122-1 / -2 | güncel | https://www.etsi.org/standards | **Bekliyor** |
-| RFC 5652 (CMS), RFC 5035 (ESSCertIDv2), RFC 3161 / 5816 (TSP), RFC 5280 (PKIX/CRL), RFC 6960 (OCSP), RFC 5126 (CAdES, tarihsel) | — | https://www.rfc-editor.org/ | **Bekliyor** |
+| ETSI TS 101 733 (CAdES) | V1.8.1 (politikanın atfı; metni okunmadı); V2.2.1 (2013-04) okundu | https://www.etsi.org/deliver/etsi_ts/101700_101799/101733/ | **V2.2.1 kısmen Doğrulandı** (§4.4.4, §6.4); V1.8.1 **Bekliyor** |
+| ETSI EN 319 122-1 | V1.3.1 (2023-06) | https://www.etsi.org/deliver/etsi_en/319100_319199/31912201/01.03.01_60/en_31912201v010301p.pdf | **Kısmen Doğrulandı** (§5.5 arşiv damgası); EN 319 122-2 **Bekliyor** |
+| BTK Elektronik İmza ile İlgili Süreçlere ve Teknik Kriterlere İlişkin Tebliğ | RG 4/10/2025-33037 değişikliğine kadar | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=8716&MevzuatTur=9&MevzuatTertip=5 | **Madde 6 Doğrulandı**; tamamı okunmadı |
+| RFC 5126 (CAdES, tarihsel) | Şubat 2008 | https://www.rfc-editor.org/rfc/rfc5126 | **Kısmen Doğrulandı** (§4.4.4, §6.3.5–6.4.1) |
+| RFC 5652 (CMS), RFC 5035 (ESSCertIDv2), RFC 3161 / 5816 (TSP), RFC 5280 (PKIX/CRL), RFC 6960 (OCSP) | — | https://www.rfc-editor.org/ | **Bekliyor** |
 
 ## 2. P4 profili: doğrulanmış gereksinimler
 
@@ -58,6 +60,48 @@ Kaynak: Teknik Rehber v2.1, §6.2.1.4–§6.2.1.8 (dipnotlar 1–3) ve "Paket Ö
   **iki farklı algoritmayla iki özet** gerekir ve biri SHA-512 olmalıdır. İmza algoritmalarının (RSA/ECDSA) listesi bu
   rehberde değil, Tebliğ'de; **Tebliğ okunmadı** (bkz. engel 5).
 
+### 2.2 CAdES-A: ETSI gereksinimleri ve izinli algoritmalar
+
+Kaynak: TS 101 733 V2.2.1 §4.4.4, §6.4.1; EN 319 122-1 V1.3.1 §5.5.2, §5.5.3; RFC 5126 §6.4.1; Tebliğ Madde 6.
+
+**Ne olduğu.** CAdES-A, imzaya bir ya da daha fazla **arşiv zaman damgası** (imzasız nitelik) eklemektir. TS 101 733
+V2.2.1 iki biçim tanımlar: **ATSv2** (X Long üzerine) ve **ATSv3** (herhangi bir seviyenin üzerine). Aynı belge,
+standarda uygunluk iddia eden sistemlerin **ATSv3 üretmesi** gerektiğini, ATSv2'nin geriye dönük uyumluluk için
+kaldığını söyler (§4.4.4). EN 319 122-1 yalnız ATSv3'ü tanımlar (baseline LTA).
+
+**ATSv2** (`1.2.840.113549.1.9.16.2.48`): damga özeti şu birleştirmenin özetidir (tag ve uzunluk dahil, saklanan
+kodlamayla): `encapContentInfo` + (içerik ayrıksa dış içerik) + SignedData `certificates` ve `crls` + SignerInfo'nun
+**tüm** alanları (imzalı ve imzasız nitelikler dahil). Doğrularken **sonraki** arşiv damgaları dışarıda bırakılır.
+İlk damgadan önce `certValues` ve `revocationValues` bulunmalıdır. `signatureValue` için ayrı madde yok; "SignerInfo'nun
+tüm veri öğeleri"ne dahil olduğu **yorumdur**, EU DSS ile sınanacak.
+
+**ATSv3** (`0.4.0.1733.2.4`): özet girdisi, sırayla ve ham kodlamayla (tag+uzunluk+değer): (1) `eContentType`;
+(2) imzalanan verinin özeti (messageDigest hesabındaki içerikle aynı, damga özetiyle aynı algoritma); (3) ilgili
+SignerInfo'nun `version`, `sid`, `digestAlgorithm`, `signedAttrs`, `signatureAlgorithm`, `signature` alanları sırasıyla;
+(4) tek bir `ATSHashIndexV3` (`hashIndAlgorithm`, `certificatesHashIndex`, `crlsHashIndex`,
+`unsignedAttrValuesHashIndex`; her biri ayrı öğe özetlerinin dizisi). Bu `ats-hash-index-v3` (`0.4.0.19122.1.5`),
+damga belirtecinin **kendi** imzasının imzasız niteliği olarak belirtece eklenir. Böylece sonradan karşı imza, yeni
+sertifika ya da yeni damga eklemek önceki damgayı bozmaz.
+
+**Yenileme.** Her ikisinde de damgalar birikir; önceki damgalar korunur. ATSv3 eklemeden önce eksik doğrulama verisi
+SignedData'ya eklenir. Zaten ATSv2/LTV varsa SignedData `certificates`/`crls` **değiştirilmez**; yeni veri en son arşiv
+damgasının belirtecine (TSU SignedData'sı ya da belirtece eklenen `certValues`/`revocationValues`) konur. Delta CRL
+varsa tam CRL kümesi eklenir. Yeni damga, öncekinden **daha güçlü algoritma** kullanmalıdır (TS 101 733 §6.4.1).
+
+**Standardın kendi tutarsızlığı.** EN 319 122-1 §5.5.3 metni, ATSv3'ün "id-aa-signatureTimeStampToken OID ile
+tanımlanacağını" yazıyor, hemen altındaki tanım ise `0.4.0.1733.2.4` veriyor. Büyük olasılıkla yazım hatasıdır; EU DSS
+çıktısıyla doğrulanacak, doğrulanana kadar `0.4.0.1733.2.4` kullanılır.
+
+**Hâlâ açık.** `signedAttrs`'ın özet girdisine `[0] IMPLICIT` etiketiyle mi SET etiketiyle mi girdiği (standart "ham
+kodlamasıyla, sırasıyla" diyor; SignerInfo'daki saklanan biçim `[0]`). EU DSS ve bir ETSI test vektörüyle sınanacak.
+
+**İzinli algoritmalar** (BTK "Elektronik İmza ile İlgili Süreçlere ve Teknik Kriterlere İlişkin Tebliğ", Madde 6, RG
+4/10/2025-33037 değişikliğine kadar): imza sahibi için RSA ≥ 2048 bit, DSA ≥ 3072 bit ya da eliptik eğri ≥ 256 bit;
+ESHS'nin imzalamalarında RSA ancak **RSA-PSS** ile ve ≥ 4096 bit; özet: **SHA2-256/384/512, SHA3-256/384/512**.
+SHA-1 listede yok. **Bu parametreler 31/12/2027'ye kadar geçerli.** Tebliğ ESHS işleyişini düzenler; Teknik Rehber özet
+algoritmaları için Tebliğ'e atıf yaptığından kütüphane bu listeyi **imza üretiminde izinli küme** olarak kullanır.
+Tebliğ'in kapsamı tam olarak EYP istemcisi için bağlayıcı olmayabilir; bu, kullanıcı kararı gerektirir.
+
 ## 3. Nitelik OID'leri
 
 Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/RFC kaynağından doğrulanacak.
@@ -74,10 +118,12 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
 | revocationRefs | 1.2.840.113549.1.9.16.2.22 | Doğrulandı |
 | certValues | 1.2.840.113549.1.9.16.2.23 | Doğrulandı |
 | revocationValues | 1.2.840.113549.1.9.16.2.24 | Doğrulandı |
-| escTimeStamp (X Type 1) | 1.2.840.113549.1.9.16.2.25 | Bekliyor |
-| certCRLTimestamp (X Type 2) | 1.2.840.113549.1.9.16.2.26 | Bekliyor |
-| archiveTimeStampV2 | 1.2.840.113549.1.9.16.2.48 | Bekliyor |
-| archiveTimeStampV3 (ETSI) | 0.4.0.1733.2.4 | Bekliyor |
+| escTimeStamp (X Type 1) | 1.2.840.113549.1.9.16.2.25 | Doğrulandı (RFC 5126 §6.3.5) |
+| certCRLTimestamp (X Type 2) | 1.2.840.113549.1.9.16.2.26 | Doğrulandı (RFC 5126 §6.3.6) |
+| archiveTimeStampV2 (ATSv2) | 1.2.840.113549.1.9.16.2.48 | Doğrulandı (TS 101 733 V2.2.1 §6.4.1) |
+| archiveTimeStampV3 (ATSv3) | 0.4.0.1733.2.4 | Doğrulandı (EN 319 122-1 V1.3.1 §5.5.3) |
+| ats-hash-index-v3 | 0.4.0.19122.1.5 | Doğrulandı (EN 319 122-1 V1.3.1 §5.5.2) |
+| eski archiveTimestamp (v1, kullanımı önerilmez) | 1.2.840.113549.1.9.16.2.27 | Doğrulandı (TS 101 733 §6.4.1 NOTE 1); uygulanmayacak |
 
 ## 4. Engeller (uygulamayı durduran eksikler)
 
@@ -90,12 +136,13 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
 2. ~~Teknik Rehber v2.1 okunmadı.~~ **Çözüldü**, bkz. 2.1.
 3. ~~Profil adı çelişkisi.~~ **Çözüldü:** varsayılan P4; P3 yalnız yönetmelikte sayılan kurumlar için istisna. Kütüphane
    profili çağıranın seçeceği bir parametre olarak sunacak, varsayılan P4.
-4. **CAdES-A (mühür) ayrıntısı eksik.** Teknik Rehber "P4 (CAdES-A) ve arşiv imzası yenilenir" diyor. Profiller
-   Rehberi'nde CAdES-A tanımı yok; hangi arşiv zaman damgası varyantının (V2 `...2.48` ya da V3 `0.4.0.1733.2.4`)
-   kullanılacağı, hangi politika OID'inin mühürde yer alacağı kaynakta yazılı değil. Mühür için P4 politikası (X Long için
-   yazılmış) geçerli sayılamaz. Bu belirlenene kadar CAdES-A üretimi yapılmaz, **desteklenmiyor** olarak belgelenir.
-5. **ETSI TS 101 733 V1.8.1, EN 319 122 ve BTK Tebliği okunmadı.** X Long ve A için kesin hash girdileri (§6.3.5 ve
-   sonrası) ile izinli imza/özet algoritmaları bu metinlerden çıkarılacak; şimdilik uygulanmaz.
+4. **CAdES-A'nın EYP'deki varyantı belirsiz (kısmen çözüldü, bkz. 2.2).** ETSI hash girdileri okundu. Açık kalanlar:
+   EYP doğrulayıcılarının ATSv2 mi ATSv3 mü beklediği; mühürde hangi politika OID'inin kullanılacağı (P4 politikası X Long
+   için yazılmış, arşiv niteliği listelemiyor). Karar için resmî EYP Java/.NET API v2.1 çıktısıyla karşılaştırma gerekir.
+   Çözülene kadar CAdES-A **varsayılan olarak üretilmez**; ATSv3 ETSI uyumlu biçimde yazılırsa deneysel ve işaretli olur.
+5. ~~ETSI metinleri ve BTK Tebliği okunmadı.~~ **Büyük ölçüde çözüldü:** TS 101 733 V2.2.1 (§4.4.4, §6.4), EN 319 122-1
+   V1.3.1 (§5.5) ve Tebliğ Madde 6 okundu. X Long Type 1'in `escTimeStamp` hash girdisi P4 için gerekmediğinden okunmadı;
+   X Long için `certificateRefs` / `revocationRefs` kodlaması (TS 101 733 §6.2) uygulamadan önce okunacak.
 6. **Gerçek EYP örnekleri ve resmî araçlar.** Sitede Java ve .NET API'leri (v2.1) ile test platformu
    (https://testeyazisma.tccb.gov.tr/) var. Karşılıklı doğrulama için kullanılacak; çalışma zamanı bağımlılığı değil.
    Erişim yoksa bu bir yayın engeli olarak kalır.
