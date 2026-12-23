@@ -21,7 +21,7 @@ Hedef sürüm; merge, etiket ve yayın onay bekliyor.
 - Ara sertifikaların iptali varsayılan olarak denetlenir; kanıtlanamazsa sonuç `belirsiz` (eskiden hiç denetlenmezdi). Gevşetmek için `araIptalZorunlu: false`.
 - `AkisHttpIstemci` sertleştirildi: genel olmayan adresler reddedilir, yönlendirmeler elle ve her adımda denetlenir, yanıt boyutu sınırlıdır. **Kırıcı olabilir:** özel ağdaki TSA/OCSP için `ozelAdreslereIzin: true` verilmelidir.
 - `Cades::birlestir()` arşiv zaman damgası içeren imzacıları birleştirmeyi reddeder (damgayı bozardı).
-- CI: `openssl` eklentisi eklendi.
+- CI: `openssl` eklentisi eklendi; workflow izinleri salt okunur, action'lar commit SHA'sına sabitlendi; Dependabot, OpenSSF Scorecard ve CodeQL (yalnız `actions`) eklendi.
 
 ### Bilinen sınırlar
 - CAdES-C, X Long ve A üretilmez; ATSv3/ATSHashIndex desteklenmez.
