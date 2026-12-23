@@ -2,6 +2,13 @@
 
 ## [Yayımlanmadı]
 
+### Eklendi
+- CAdES-C + X Long üretimi (`CadesProfilYukseltici::xUzunYukselt`, `CadesImzalayici` `uzunDonem`): imzacı ve zincirdeki her ara sertifika için OCSP/CRL canlı toplanır, `certificateRefs`, `revocationRefs`, `certValues`, `revocationValues` eklenir; imzalı nitelikler ve imza değeri bayt düzeyinde korunur. İptal edilmiş, zinciri doğrulanamamış, ara iptali denetlenmemiş ya da damgadan eski kanıt reddedilir. Çıktı `CadesProfilDenetleyici` ve OpenSSL ile doğrulanır; kodlama gerçek EYP X Long örnekleriyle aynı biçimdedir.
+
+### Bilinen sınırlar
+- CAdES-A üretilmez; ATSv3/ATSHashIndex desteklenmez.
+- X Long üretimi iptal kanıtını damgadan eski saymaz; `eskiKanitaIzin: true` ile gevşetilir (kütüphanenin temkinli tercihi, standart maddesi değil).
+
 ## [0.4.0] - 2026-12-23
 
 ### Eklendi
