@@ -73,6 +73,6 @@ final class CadesImzalayici implements Imzalayici
 
         $cades = CadesProfilYukseltici::xUzunYukselt($cades, $this->uzunDonem, $this->eskiKanitaIzin);
 
-        return $this->arsiv === null ? $cades : CadesProfilYukseltici::arsivYukselt($cades, $this->damga, $this->arsiv);
+        return $this->arsiv === null ? $cades : CadesProfilYukseltici::arsivYukselt($cades, $this->damga, $this->arsiv, denetleyici: $this->uzunDonem);
     }
 }

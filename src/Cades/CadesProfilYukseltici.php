@@ -93,7 +93,7 @@ final class CadesProfilYukseltici
     public static function xUzunYukselt(string $cades, SertifikaDenetleyici $denetleyici, bool $eskiKanitaIzin = false): string
     {
         $parca = Cades::yapisi($cades);
-        $profiller = CadesProfilDenetleyici::incele($cades);
+        $profiller = CadesProfilDenetleyici::incele($cades, $denetleyici);
         $bilgiler = Cades::imzaciBilgileri($cades);
         $blokSertifikalari = Cades::sertifikalar($cades);
 
@@ -126,7 +126,7 @@ final class CadesProfilYukseltici
 
         $yeni = Cades::kur($parca);
 
-        foreach (CadesProfilDenetleyici::incele($yeni) as $sira => $profil) {
+        foreach (CadesProfilDenetleyici::incele($yeni, $denetleyici) as $sira => $profil) {
             if ($profil->durum(CadesProfili::XUzun) !== 'dogrulandi') {
                 throw new EYazismaException('İmzacı '.($sira + 1).': X Long eklendi ama doğrulanamadı: '.implode(' ', $profil->bulgular));
             }
@@ -235,11 +235,12 @@ final class CadesProfilYukseltici
      * Doğrulanmış arşiv damgası olan imzacıya dokunulmaz; `yenile: true` ile üzerine yenisi eklenir
      * (zaman damgası algoritması zayıflamadan önce uzun ömür için).
      *
-     * Bilinen sınır: damga sunucusu sertifikasının iptal verisi eklenmez; yenileme bunu telafi etmez.
+     * `$denetleyici` verilirse mevcut ve yeni zaman damgalarının sunucu sertifikası zincirleri de denetlenir.
+     * Bilinen sınır: damga sunucusu sertifikasının iptal verisi imzaya eklenmez; yenileme bunu telafi etmez.
      *
      * @throws EYazismaException
      */
-    public static function arsivYukselt(string $cades, ZamanDamgasiSaglayici $saglayici, ArsivZamanDamgasiSurumu $surum, string $algoritma = 'sha256', bool $yenile = false): string
+    public static function arsivYukselt(string $cades, ZamanDamgasiSaglayici $saglayici, ArsivZamanDamgasiSurumu $surum, string $algoritma = 'sha256', bool $yenile = false, ?SertifikaDenetleyici $denetleyici = null): string
     {
         if ($surum === ArsivZamanDamgasiSurumu::AtsV3) {
             throw new EYazismaException('ATSv3 (ATSHashIndex) bu sürümde üretilmez: gerçek örnek ve Kamu SM P4 uyumu doğrulanmadı.');
@@ -256,7 +257,7 @@ final class CadesProfilYukseltici
             throw new EYazismaException('SignedData yeniden kurulurken sertifika/CRL kümesi değişecek; mevcut arşiv damgaları bozulacağından işlem reddedildi.');
         }
 
-        $profiller = CadesProfilDenetleyici::incele($cades);
+        $profiller = CadesProfilDenetleyici::incele($cades, $denetleyici);
         $degisen = [];
 
         foreach ($parca['imzacilar'] as $sira => $imzaci) {
@@ -294,7 +295,7 @@ final class CadesProfilYukseltici
             throw new EYazismaException('Arşiv damgası sonrası SignedData sertifika/CRL kümesi değişti; sonuç atıldı.');
         }
 
-        $sonuc = CadesProfilDenetleyici::incele($yeni);
+        $sonuc = CadesProfilDenetleyici::incele($yeni, $denetleyici);
 
         // kur() imzacı kümesini DER sırasına dizer; değişen imzacıyı baytlarıyla bulup denetle.
         $yeniImzacilar = Cades::yapisi($yeni)['imzacilar'];

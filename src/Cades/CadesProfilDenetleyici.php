@@ -2,6 +2,8 @@
 
 namespace BahriCanli\EYazisma\Cades;
 
+use BahriCanli\EYazisma\Denetim\SertifikaAmaci;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
 use BahriCanli\EYazisma\Enums\CadesProfili;
 use BahriCanli\EYazisma\Exceptions\EYazismaException;
 use BahriCanli\EYazisma\ZamanDamgasi\DamgaBilgisi;
@@ -47,9 +49,13 @@ final class CadesProfilDenetleyici
     ];
 
     /**
+     * `$denetleyici` verilirse zaman damgası (T ve arşiv) sunucu sertifikasının zinciri ve iptali de damga anına
+     * göre denetlenir; kanıt eksikse ilgili profil `mevcut`, geçersizse `gecersiz` olur. Verilmezse bu denetim
+     * yapılmaz ve bulgu bunu açıkça yazar.
+     *
      * @return list<ImzaciProfili> imza bloğundaki sıraya göre
      */
-    public static function incele(string $cades): array
+    public static function incele(string $cades, ?SertifikaDenetleyici $denetleyici = null): array
     {
         $parca = Cades::yapisi($cades);
         $tumSertifikalar = array_values(array_filter($parca['sertifikalar'], fn (string $der) => $der[0] === "\x30"));
@@ -68,7 +74,7 @@ final class CadesProfilDenetleyici
         $sd = self::imzaliVeriParcalari($cades);
 
         return array_map(
-            fn (string $imzaci) => self::imzaciyiIncele($imzaci, $tumSertifikalar, $ayrik, $imzaGecerli, $sd),
+            fn (string $imzaci) => self::imzaciyiIncele($imzaci, $tumSertifikalar, $ayrik, $imzaGecerli, $sd, $denetleyici),
             $parca['imzacilar'],
         );
     }
@@ -77,7 +83,7 @@ final class CadesProfilDenetleyici
      * @param  list<string>  $tumSertifikalar
      * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
      */
-    private static function imzaciyiIncele(string $imzaci, array $tumSertifikalar, bool $ayrik, ?bool $imzaGecerli, array $sd): ImzaciProfili
+    private static function imzaciyiIncele(string $imzaci, array $tumSertifikalar, bool $ayrik, ?bool $imzaGecerli, array $sd, ?SertifikaDenetleyici $denetleyici): ImzaciProfili
     {
         $alanlar = Der::ogeler(Der::tek($imzaci)['icerik']);
         $imzali = [];
@@ -139,7 +145,7 @@ final class CadesProfilDenetleyici
 
         // T
         if (isset($imzasiz[self::OID_ZAMAN_DAMGASI])) {
-            [$durum['t'], $not] = self::imzaDamgasi($imzasiz[self::OID_ZAMAN_DAMGASI], $imzaDegeri);
+            [$durum['t'], $not] = self::imzaDamgasi($imzasiz[self::OID_ZAMAN_DAMGASI], $imzaDegeri, $denetleyici);
             $bulgu = [...$bulgu, ...$not];
         }
 
@@ -193,7 +199,7 @@ final class CadesProfilDenetleyici
         }
 
         if (isset($imzasiz[self::OID_ARSIV_V2])) {
-            [$durum['a'], $not] = self::arsivV2($alanlar, $imzasizHam, $sd);
+            [$durum['a'], $not] = self::arsivV2($alanlar, $imzasizHam, $sd, $denetleyici);
             $bulgu = [...$bulgu, ...$not];
 
             if ($durum['a'] === 'dogrulandi' && $durum['x-uzun'] !== 'dogrulandi') {
@@ -229,7 +235,7 @@ final class CadesProfilDenetleyici
     /**
      * @return array{0: string, 1: list<string>}
      */
-    private static function imzaDamgasi(string $damga, ?string $imzaDegeri): array
+    private static function imzaDamgasi(string $damga, ?string $imzaDegeri, ?SertifikaDenetleyici $denetleyici): array
     {
         if ($imzaDegeri === null) {
             return ['gecersiz', ['İmza değeri okunamadı.']];
@@ -249,7 +255,7 @@ final class CadesProfilDenetleyici
             return ['gecersiz', ['İmza zaman damgasının özeti imza değeriyle uyuşmuyor.']];
         }
 
-        $not = ['Damga sunucusu sertifikasının zincir güveni ve iptali bu denetimde değerlendirilmedi.'];
+        $not = $denetleyici === null ? ['Damga sunucusu sertifikasının zincir güveni ve iptali bu denetimde değerlendirilmedi.'] : [];
 
         if ($bilgi->sunucu === null) {
             return ['mevcut', [...$not, 'Damga belirtecinde damga sunucusu sertifikası yok; EKU denetlenemedi.']];
@@ -261,7 +267,41 @@ final class CadesProfilDenetleyici
             return ['gecersiz', [...$not, 'Damga sunucusu sertifikasında timeStamping genişletilmiş anahtar kullanımı yok.']];
         }
 
+        if ($denetleyici !== null) {
+            [$sonuc, $sunucuNotu] = self::sunucuDenetle($bilgi, $denetleyici, 'İmza zaman damgası');
+
+            if ($sonuc !== 'gecerli') {
+                return [$sonuc === 'gecersiz' ? 'gecersiz' : 'mevcut', [...$not, $sunucuNotu]];
+            }
+        }
+
         return ['dogrulandi', $not];
+    }
+
+    /**
+     * Damga sunucusu sertifikasının zincirini ve iptalini damga anına göre denetler (amaç: zaman damgası).
+     * Eksik kanıt `gecerli` sayılmaz.
+     *
+     * @return array{0: string, 1: string} [gecerli|gecersiz|belirsiz, açıklama]
+     */
+    private static function sunucuDenetle(DamgaBilgisi $bilgi, SertifikaDenetleyici $denetleyici, string $ad): array
+    {
+        try {
+            $sonuc = $denetleyici->denetle(
+                $bilgi->sunucu,
+                array_map(Sertifika::pemden(...), $bilgi->sertifikalar),
+                $bilgi->zaman,
+                SertifikaAmaci::ZamanDamgasi,
+            );
+        } catch (EYazismaException $e) {
+            return ['belirsiz', "{$ad} sunucu sertifikası denetlenemedi: ".$e->getMessage()];
+        }
+
+        return match ($sonuc->sonuc()) {
+            'gecerli' => ['gecerli', ''],
+            'gecersiz' => ['gecersiz', "{$ad} sunucu sertifikası geçersiz: ".$sonuc->ozet()],
+            default => ['belirsiz', "{$ad} sunucu sertifikası doğrulanamadı (belirsiz): ".$sonuc->ozet()],
+        };
     }
 
     /**
@@ -493,7 +533,7 @@ final class CadesProfilDenetleyici
      * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
      * @return array{0: string, 1: list<string>}
      */
-    private static function arsivV2(array $alanlar, array $imzasizHam, array $sd): array
+    private static function arsivV2(array $alanlar, array $imzasizHam, array $sd, ?SertifikaDenetleyici $denetleyici): array
     {
         $onceki = [];
         $sonZaman = null;
@@ -532,9 +572,20 @@ final class CadesProfilDenetleyici
                 return ['mevcut', [...$not, 'Arşiv damgasında damga sunucusu sertifikası ya da timeStamping EKU yok.']];
             }
 
+            $not = [];
+
+            if ($denetleyici === null) {
+                $not = ['Arşiv damgası sunucu sertifikasının zincir güveni ve iptali değerlendirilmedi.'];
+            } else {
+                [$sunucuSonucu, $sunucuNotu] = self::sunucuDenetle($bilgi, $denetleyici, 'Arşiv zaman damgası');
+
+                if ($sunucuSonucu !== 'gecerli') {
+                    return [$sunucuSonucu === 'gecersiz' ? 'gecersiz' : 'mevcut', [$sunucuNotu]];
+                }
+            }
+
             $sonZaman = $bilgi->zaman;
             $onceki[] = $ham;
-            $not = ['Arşiv damgası sunucu sertifikasının zincir güveni ve iptali değerlendirilmedi.'];
         }
 
         return ['dogrulandi', $not];

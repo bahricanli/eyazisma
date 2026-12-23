@@ -251,7 +251,7 @@ Uygulanan (RFC 5280 alt kümesi, `SertifikaDenetleyici`):
 
 HTTP istemcisi (`AkisHttpIstemci`): yalnız http/https, kullanıcı bilgisi yok, ad çözülüp genel olmayan adresler (loopback, özel, bağlantı-yerel/metadata, CGNAT, IPv4-eşlenmiş/6to4/NAT64 gömülü adresler) reddedilir, bağlantı çözülen adrese kurulur (DNS yeniden bağlama), yönlendirmeler elle ve her adımda yeniden denetlenerek en çok 3 kez izlenir, https'ten http'ye düşülmez, yanıt boyutu (5 MiB) ve süre sınırlıdır. Özel ağdaki bir TSA/OCSP için `ozelAdreslereIzin: true` bilinçli verilmelidir.
 
-Henüz yok: nameConstraints/policy işleme; zaman damgası sunucusu sertifikasının profil denetleyicisinden `SertifikaDenetleyici`ye bağlanması (şimdilik bulgu olarak "değerlendirilmedi" denir).
+Henüz yok: nameConstraints/policy işleme. Zaman damgası sunucusu sertifikasının zinciri artık `CadesProfilDenetleyici::incele($cades, $denetleyici)` ile denetlenebilir (amaç: zaman damgası, doğrulama zamanı: damga anı); denetleyici verilmezse bulgu "değerlendirilmedi" der.
 
 ## 10. WP5: EYP entegrasyonu
 

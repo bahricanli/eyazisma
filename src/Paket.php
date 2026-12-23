@@ -370,11 +370,13 @@ final class Paket
 
     /**
      * SIKI MOD (yalnız EYP 2.x): imza ve mührün imzaladığı içeriği, P4 politikasını ve CAdES profilini
-     * (imza: en az X Long, mühür: A) denetler. Zincir ve iptal bu denetimin dışındadır. EYP 1.x'te uygulanmaz.
+     * (imza: en az X Long, mühür: A) denetler. İmzacı sertifikasının zinciri ve iptali bu denetimin dışındadır
+     * (`imzalariDenetle`); bir `SertifikaDenetleyici` verilirse zaman damgası sunucularının zinciri ve iptali de
+     * denetlenir. EYP 1.x'te uygulanmaz.
      */
-    public function profilDenetle(): Rapor
+    public function profilDenetle(?SertifikaDenetleyici $denetleyici = null): Rapor
     {
-        return (new ProfilDenetimi)->denetle($this);
+        return (new ProfilDenetimi)->denetle($this, $denetleyici);
     }
 
     /**
