@@ -2,6 +2,8 @@
 
 ## [Yayımlanmadı]
 
+## [0.5.1] - 2026-12-23
+
 ### Eklendi
 - Zaman damgası sunucusu güveni: `CadesProfilDenetleyici::incele()` ve `Paket::profilDenetle()` isteğe bağlı `SertifikaDenetleyici` alır; T ve arşiv damgalarının sunucu sertifikasının zinciri ve iptali damga anına göre denetlenir (geçersiz: `gecersiz`, eksik kanıt: `mevcut`). `xUzunYukselt` ve `arsivYukselt` zinciri kanıtlanamayan damgayla yükseltmeyi reddeder.
 - Opt-in canlı zaman damgası testi (`EYP_TSA_URL` vb. ortam değişkenleri).
@@ -59,7 +61,8 @@
 
 Bkz. git etiketleri (`v0.2.0`, `v0.3.0`, `v0.3.1`).
 
-[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.5.0...HEAD
+[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/bahricanli/eyazisma/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/bahricanli/eyazisma/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/bahricanli/eyazisma/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/bahricanli/eyazisma/compare/v0.3.1...v0.4.0
