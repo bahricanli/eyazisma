@@ -1,5 +1,15 @@
 # bahricanli/eyazisma
 
+<p align="center">
+  <a href="https://github.com/bahricanli/eyazisma/actions/workflows/tests.yml"><img src="https://github.com/bahricanli/eyazisma/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/bahricanli/eyazisma"><img src="https://api.scorecard.dev/projects/github.com/bahricanli/eyazisma/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/bahricanli/eyazisma/releases/latest"><img src="https://img.shields.io/github/v/release/bahricanli/eyazisma" alt="Latest release"></a>
+  <a href="https://github.com/bahricanli/eyazisma/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20tested-777BB4?logo=php&logoColor=white" alt="PHP 8.2 | 8.3 | 8.4"></a>
+  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-compatible-FF2D20?logo=laravel&logoColor=white" alt="Laravel compatible"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+  <a href="https://github.com/sponsors/bmericc"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
+</p>
+
 PHP ile **e-Yazışma Paketi** (`.eyp`) oluşturma, okuma ve doğrulama: güncel 2.x ve hâlâ dolaşımda olan 2.0 öncesi (1.x) paketler. Çekirdek saf PHP'dir; Laravel için servis sağlayıcı ve facade ile gelir.
 
 Paket yapısı Cumhurbaşkanlığı'nın yayımladığı [e-Yazışma Teknik Rehberi](https://www.tccb.gov.tr/resmiyazisma/eyp/dokumanlar/) sürüm 2.0 / 2.1'e göre üretilir.
