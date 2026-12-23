@@ -197,3 +197,20 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
 
 Test karşılığı (planlanan): her nitelik için bağımsız doğrulayıcıda (OpenSSL CMS, EU DSS) pozitif/negatif test;
 politika OID'i için `tests/Unit/` altında sabit-değer testi.
+
+## 7. WP3 uygulama durumu (profil tespiti ve yükseltme)
+
+Kaynak: ETSI TS 101 733 V2.2.1 §6.2–6.3 ve Ek A.1 (X.208 modülü, `EXPLICIT TAGS`, A.2'ye göre önceliklidir).
+
+| Profil | Tespit | Yükseltme | Not |
+|---|---|---|---|
+| BES / EPES | Doğrulanır (imza matematiği, zorunlu imzalı nitelikler, politika niteliği) | Üretimde (WP1) | Politika özeti gerçek belgeyle karşılaştırılmaz (resmî özet yok, engel 1). |
+| T | Doğrulanır (damga CMS imzası, özet = hash(imza değeri), TSA `timeStamping` EKU) | `CadesProfilYukseltici::tyeYukselt()` | TSA zincir güveni ve iptali burada denetlenmez. Nonce `Rfc3161` sağlayıcısında denetlenir. |
+| C | Doğrulanır: certificateRefs özetleri gerçek sertifikalarla, revocationRefs özetleri revocationValues ile eşleşir | Yok (iptal verisi toplama WP4'e bağlı) | Değerler yoksa durum `mevcut`, doğrulanmış sayılmaz. |
+| X (escTimeStamp / certCRLTimestamp) | Yalnız varlık; `mevcut` | Yok | Özet girdisi RFC 5126 NOTE 2 yüzünden belirsiz. |
+| X Long | certValues + revocationValues, başvurularla tutarlıysa `dogrulandi` | Yok | P4 böyledir: X damgası aranmaz. |
+| A (ATSv2 / ATSv3) | Yalnız varlık; her zaman `mevcut` | Yok | Doğrulama kodu yok; engel 4 ve 8. Hiçbir koşulda `dogrulandi` verilmez. |
+
+Ayrıştırma kuralları: iç içe `[0]`/`[1]` etiketleri EXPLICIT'tir (RevocationValues ve CrlOcspRef içinde bir SEQUENCE sarar).
+`ImzaciProfili::ulasilan()` zinciri kopan yerde durur: geçersiz T, üstündeki profilleri sağlanmış saymaz.
+Yükseltme imzalı nitelikleri ve imza değerini bayt düzeyinde korur; doğrulanmış T varken damga istemez; üst profil niteliği olup T olmayan yapıyı reddeder.

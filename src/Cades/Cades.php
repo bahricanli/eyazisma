@@ -253,8 +253,10 @@ final class Cades
 
     /**
      * @return array{surum: int, ozetAlgoritmalari: list<string>, icerik: string, sertifikalar: list<string>, iptaller: list<string>, imzacilar: list<string>}
+     *
+     * @internal
      */
-    private static function yapisi(string $imza): array
+    public static function yapisi(string $imza): array
     {
         $bilgi = Der::tek($imza);
         $ogeler = $bilgi['etiket'] === 0x30 ? Der::ogeler($bilgi['icerik']) : [];
