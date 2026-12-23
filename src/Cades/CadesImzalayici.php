@@ -6,6 +6,7 @@ use BahriCanli\EYazisma\Contracts\HariciImzalayici;
 use BahriCanli\EYazisma\Contracts\Imzalayici;
 use BahriCanli\EYazisma\Contracts\ZamanDamgasiSaglayici;
 use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
+use BahriCanli\EYazisma\Enums\ArsivZamanDamgasiSurumu;
 use BahriCanli\EYazisma\Enums\ImzaAlgoritmasi;
 use BahriCanli\EYazisma\Enums\ImzaGirdisi;
 
@@ -15,7 +16,7 @@ use BahriCanli\EYazisma\Enums\ImzaGirdisi;
  *
  * Üretilen imza CAdES-BES / EPES'tir; bir `ZamanDamgasiSaglayici` verilirse CAdES-T'ye, ayrıca bir
  * `SertifikaDenetleyici` (`uzunDonem`) verilirse iptal kanıtı canlı toplanıp CAdES-C + X Long'a yükseltilir
- * (EYP P4 imzası). Mühür için CAdES-A bu sınıfın kapsamı dışındadır (arşiv damgası üretilmez);
+ * (EYP P4 imzası); ayrıca `arsiv` verilirse (X Long üzerine) CAdES-A'ya (EYP mührü, yalnız ATSv2) yükseltilir.
  * `Paket::profilDenetle()` eksik profili açıkça raporlar, düşük profil yüksekmiş gibi sunulmaz.
  */
 final class CadesImzalayici implements Imzalayici
@@ -33,6 +34,7 @@ final class CadesImzalayici implements Imzalayici
         private readonly ?ZamanDamgasiSaglayici $damga = null,
         private readonly ?SertifikaDenetleyici $uzunDonem = null,
         private readonly bool $eskiKanitaIzin = false,
+        private readonly ?ArsivZamanDamgasiSurumu $arsiv = null,
     ) {
     }
 
@@ -55,12 +57,22 @@ final class CadesImzalayici implements Imzalayici
             throw new \BahriCanli\EYazisma\Exceptions\EYazismaException('X Long için zaman damgası sağlayıcısı gerekir (önce T).');
         }
 
+        if ($this->arsiv !== null && $this->uzunDonem === null) {
+            throw new \BahriCanli\EYazisma\Exceptions\EYazismaException('Arşiv damgası için X Long gerekir (uzunDonem).');
+        }
+
         if ($this->damga === null) {
             return $cades;
         }
 
         $cades = CadesProfilYukseltici::tyeYukselt($cades, $this->damga);
 
-        return $this->uzunDonem === null ? $cades : CadesProfilYukseltici::xUzunYukselt($cades, $this->uzunDonem, $this->eskiKanitaIzin);
+        if ($this->uzunDonem === null) {
+            return $cades;
+        }
+
+        $cades = CadesProfilYukseltici::xUzunYukselt($cades, $this->uzunDonem, $this->eskiKanitaIzin);
+
+        return $this->arsiv === null ? $cades : CadesProfilYukseltici::arsivYukselt($cades, $this->damga, $this->arsiv);
     }
 }

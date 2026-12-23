@@ -284,3 +284,17 @@ Kurallar (kasıtlı olarak temkinli; standart maddesi değil, kütüphane tercih
 - OpenSSL `cms -verify` üretilen imzayı kabul eder (imzasız nitelikler imzalı veriyi etkilemez).
 
 Açık: EU DSS / Kamu SM / resmî EYP doğrulayıcısı ile çapraz doğrulama yapılmadı. Ayrıca TSA sertifika zinciri hâlâ profil denetleyicisine bağlı değildir.
+
+Gözlem: gerçek EYP imzasında imzasız nitelik sırası ekleme sırasıdır (…2.14, 2.21, 2.22, 2.23, 2.24; DER sıralı değil). Yükseltme artık nitelikleri bu sırayla yazar.
+
+## 12. CAdES-A üretimi (ATSv2)
+
+`CadesProfilYukseltici::arsivYukselt(cades, saglayici, ArsivZamanDamgasiSurumu, algoritma, yenile)`.
+
+- Biçim: yalnız ATSv2 (`1.2.840.113549.1.9.16.2.48`). Standart durumu: ETSI EN 319 122-1 yeni üretimde ATSv3'ü önerir, ATSv2'yi kullanımdan kaldırılmış sayar; EYP mührü örneklerinin ATSv2 olması nedeniyle ATSv2 üretilir. `ArsivZamanDamgasiSurumu` bilerek varsayılansızdır. `AtsV3` açıkça reddedilir (gerçek örnek ve Kamu SM P4 uyumu yok).
+- Özet girdisi doğrulamayla ortaktır (`CadesProfilDenetleyici::arsivV2Girdisi`, §8: gerçek mühürlerle sınandı): `encapContentInfo` ‖ `certificates [0]` ‖ `crls [1]` ‖ SignerInfo alanları ‖ damgadan önceki imzasız nitelikler (saklanan sırayla, etiket `0xA1`).
+- Yeni damga imzasız kümenin SONUNA eklenir, mevcut nitelikler sıra ve baytlarıyla korunur. Üretilen nitelik sırası gerçek EYP mührüyle aynıdır (…14, 21, 22, 23, 24, 48).
+- Ön koşul: doğrulanmış X Long. Doğrulanamayan ya da ATSv3 arşiv damgası olan imzacıya eklenmez. Doğrulanmış arşiv damgası varsa dokunulmaz (damga harcanmaz); `yenile: true` ile üzerine yenisi eklenir ve önceki damgayı kapsar.
+- Sağlayıcının damgası istenen özeti taşımalı ve önceki damgalardan eski olmamalı. SignedData yeniden kurulurken sertifika/CRL kümesi değişecekse (mevcut arşiv damgaları bozulurdu) işlem reddedilir; iki gerçek EYP örneği bayt bayt aynı yeniden kurulur.
+- Sonuç `CadesProfilDenetleyici` ile yeniden doğrulanır (A `dogrulandi` olmalı); OpenSSL `cms -verify` kabul eder.
+- Sınır: damga sunucusu sertifikasının iptal verisi eklenmez; ağ üzerinden uzun ömür için yenileme bu eksiği kapatmaz. EU DSS / Kamu SM / resmî EYP doğrulayıcısıyla çapraz doğrulama yapılmadı.

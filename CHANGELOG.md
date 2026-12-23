@@ -2,6 +2,12 @@
 
 ## [Yayımlanmadı]
 
+### Eklendi
+- CAdES-A üretimi (`CadesProfilYukseltici::arsivYukselt`, `CadesImzalayici` `arsiv`): doğrulanmış X Long'a ATSv2 arşiv zaman damgası ekler, `yenile: true` ile üzerine yenisini ekler. `ArsivZamanDamgasiSurumu` varsayılansızdır; `AtsV3` bu sürümde açıkça reddedilir. İmzalı nitelikler, imza değeri ve önceki imzasız nitelikler (sıralarıyla) bayt düzeyinde korunur; sertifika/CRL kümesinin yeniden kurulurken değişeceği durumlar reddedilir. Gerçek EYP X Long imzası üzerinde üretilen nitelik sırası gerçek mühürle aynıdır.
+
+### Değişti
+- T ve X Long yükseltmesi imzasız nitelikleri artık DER sıralaması yerine ekleme sırasıyla yazar (gerçek EYP örnekleriyle aynı; ATSv2 özeti saklanan sıraya bağlıdır).
+
 ## [0.4.1] - 2026-12-23
 
 ### Eklendi
