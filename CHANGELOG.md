@@ -2,6 +2,9 @@
 
 ## [Yayımlanmadı]
 
+### Değişti
+- Geliştirme bağımlılığı: PHPUnit 13 desteği eklendi (`^11.0 || ^12.0 || ^13.0`); PHP 8.2 ve 8.3 için 11/12 sürümleri kullanılmaya devam eder.
+
 ## [0.5.1] - 2026-12-23
 
 ### Eklendi
