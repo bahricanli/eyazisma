@@ -143,6 +143,110 @@ final class Sertifika
     }
 
     /**
+     * Ham uzantılar: OID => kritik mi ve extnValue'nun içeriği (OCTET STRING'in taşıdığı DER).
+     * `openssl_x509_parse` kritiklik bilgisini vermediği için yol denetimi bunu kullanır.
+     *
+     * @return array<string, array{kritik: bool, deger: string}>
+     */
+    public function uzantiListesi(): array
+    {
+        $sonuc = [];
+
+        foreach ($this->tbs() as $alan) {
+            if ($alan['etiket'] !== 0xA3) {
+                continue;
+            }
+
+            foreach (Der::ogeler(Der::tek($alan['icerik'])['icerik']) as $uzanti) {
+                $parcalar = Der::ogeler($uzanti['icerik']);
+                $kritik = ($parcalar[1]['etiket'] ?? 0) === 0x01 && $parcalar[1]['icerik'] !== "\x00";
+                $deger = end($parcalar);
+
+                if (count($parcalar) < 2 || $deger['etiket'] !== 0x04) {
+                    throw new EYazismaException('Sertifika uzantısı bozuk.');
+                }
+
+                $sonuc[Der::oidCoz($parcalar[0]['ham'])] = ['kritik' => $kritik, 'deger' => $deger['icerik']];
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * Sertifikayı imzalayan algoritmanın OID'i (dış `signatureAlgorithm`).
+     */
+    public function imzaAlgoritmaOid(): string
+    {
+        $alanlar = Der::ogeler(Der::tek($this->der())['icerik']);
+
+        return Der::oidCoz(Der::ogeler($alanlar[1]['icerik'])[0]['ham']);
+    }
+
+    /**
+     * basicConstraints: `null` uzantı yok demektir.
+     *
+     * @return array{ca: bool, yolUzunlugu: ?int}|null
+     */
+    public function temelKisitlar(): ?array
+    {
+        $uzanti = $this->uzantiListesi()['2.5.29.19'] ?? null;
+
+        if ($uzanti === null) {
+            return null;
+        }
+
+        $ca = false;
+        $uzunluk = null;
+
+        foreach (Der::ogeler(Der::tek($uzanti['deger'])['icerik']) as $oge) {
+            if ($oge['etiket'] === 0x01) {
+                $ca = $oge['icerik'] !== "\x00";
+            } elseif ($oge['etiket'] === 0x02) {
+                $uzunluk = (int) hexdec(bin2hex($oge['icerik']));
+            }
+        }
+
+        return ['ca' => $ca, 'yolUzunlugu' => $uzunluk];
+    }
+
+    /**
+     * keyUsage bit dizisi; `null` uzantı yok demektir. Bit 0 = digitalSignature, 1 = nonRepudiation,
+     * 5 = keyCertSign, 6 = cRLSign (RFC 5280 §4.2.1.3).
+     *
+     * @return array<int, bool>|null bit numarasından değere
+     */
+    public function anahtarKullanimi(): ?array
+    {
+        $uzanti = $this->uzantiListesi()['2.5.29.15'] ?? null;
+
+        if ($uzanti === null) {
+            return null;
+        }
+
+        $bit = Der::tek($uzanti['deger'])['icerik'];
+        $bitler = [];
+
+        for ($i = 0; $i < 9; $i++) {
+            $bitler[$i] = isset($bit[1 + intdiv($i, 8)]) && (ord($bit[1 + intdiv($i, 8)]) & (0x80 >> ($i % 8))) !== 0;
+        }
+
+        return $bitler;
+    }
+
+    /**
+     * extendedKeyUsage OID'leri; `null` uzantı yok demektir.
+     *
+     * @return list<string>|null
+     */
+    public function genisletilmisKullanim(): ?array
+    {
+        $uzanti = $this->uzantiListesi()['2.5.29.37'] ?? null;
+
+        return $uzanti === null ? null : array_map(fn (array $oge) => Der::oidCoz($oge['ham']), Der::ogeler(Der::tek($uzanti['deger'])['icerik']));
+    }
+
+    /**
      * @return array<string, string>
      */
     private function uzantilar(): array

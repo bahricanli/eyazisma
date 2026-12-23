@@ -231,3 +231,24 @@ Kaynak: kullanıcının sağladığı, 2025-01 tarihli bir `.eyp` paketi (kurum 
 | Doğrulayıcı | `CadesProfilDenetleyici` bu örnekte imzayı `x-uzun`, mührü `a` olarak raporlar; her ikisinde T, C ve X Long kanıtla doğrulanır. |
 
 Hâlâ açık: ATSv3 özet girdisinde `signedAttrs` etiketi; resmî doğrulayıcılarla çapraz doğrulama; TSA ve imzacı zincir güveni; politika özetinin resmî kaynağı.
+
+## 9. WP4: zincir, güven ve iptal denetimi
+
+Uygulanan (RFC 5280 alt kümesi, `SertifikaDenetleyici`):
+
+| Kural | Davranış |
+|---|---|
+| Zincir | Güvenilir köke imza doğrulamasıyla bağlanır; ara sertifikalar imza bloğundan, verilenlerden ya da AIA `caIssuers` adresinden alınır. |
+| basicConstraints | Ara sertifikalarda CA:TRUE zorunlu, `pathLenConstraint` denetlenir; yaprak CA ise reddedilir. |
+| keyUsage | Ara sertifikalarda `keyCertSign`; yaprakta amaca göre `digitalSignature`/`nonRepudiation`. CRL yayıncısında `cRLSign`. |
+| extendedKeyUsage | Zaman damgası amacında yaprakta `timeStamping`; ara sertifikada EKU varsa `anyEKU`/`timeStamping` dışı kısıt reddedilir. |
+| Kritik uzantılar | Tanınmayan kritik uzantı: `gecersiz`. `nameConstraints`, `policyMappings`, `policyConstraints`, `inhibitAnyPolicy` kritikse değerlendirilemez: `belirsiz`. |
+| Zayıf algoritma | MD2/MD5/SHA-1 imzalı sertifika, OCSP ve CRL reddedilir (`SertifikaDenetimPolitikasi::zayifImzaIzinli` ile gevşetilir). |
+| İptal | Yaprak ve her ara sertifika (güven çıpası hariç) için OCSP, olmazsa CRL. Ara iptali kanıtlanamazsa `belirsiz`; politika `araIptalZorunlu: false` ile gevşetilebilir. |
+| OCSP | `CertID` (hash algoritması, issuerNameHash, issuerKeyHash, seri) yayıncıyla eşleşmeli; `thisUpdate` gelecekte olamaz, `nextUpdate` geçmemeli (yoksa yaş sınırı); yetkili imzacının süresi geçerli olmalı. |
+| CRL | Yayıncı adı eşleşmeli, `nextUpdate` zorunlu ve geçmemiş, imza geçerli. Delta CRL, dolaylı CRL (`certificateIssuer`), nedene göre bölünmüş ve nitelik-sertifikası CRL'leri desteklenmez: iptal durumu `bilinmiyor`, sonuç `belirsiz`. |
+| Sonuç | `SertifikaDenetimi::sonuc()` = `gecerli` / `gecersiz` / `belirsiz`. Ağ hatası ve eksik kanıt hiçbir zaman `gecerli` olmaz. |
+
+HTTP istemcisi (`AkisHttpIstemci`): yalnız http/https, kullanıcı bilgisi yok, ad çözülüp genel olmayan adresler (loopback, özel, bağlantı-yerel/metadata, CGNAT, IPv4-eşlenmiş/6to4/NAT64 gömülü adresler) reddedilir, bağlantı çözülen adrese kurulur (DNS yeniden bağlama), yönlendirmeler elle ve her adımda yeniden denetlenerek en çok 3 kez izlenir, https'ten http'ye düşülmez, yanıt boyutu (5 MiB) ve süre sınırlıdır. Özel ağdaki bir TSA/OCSP için `ozelAdreslereIzin: true` bilinçli verilmelidir.
+
+Henüz yok: kendi denetim çıktısı olarak OCSP/CRL kanıtlarının CAdES-C/XL niteliği olarak yazılması (WP3 üretim); nameConstraints/policy işleme; zaman damgası sunucusu sertifikasının profil denetleyicisinden `SertifikaDenetleyici`ye bağlanması (şimdilik bulgu olarak "değerlendirilmedi" denir).

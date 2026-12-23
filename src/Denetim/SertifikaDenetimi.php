@@ -10,13 +10,15 @@ use DateTimeImmutable;
  * durumu. "kanit", iptal denetiminde kullanılan ham OCSP yanıtı ya da CRL'dir; saklanırsa
  * denetim sonradan yeniden yapılabilir.
  *
- * @phpstan-type Dizi array{zincir: list<string>, zincir_gecerli: bool, sure_gecerli: bool, iptal: string, iptal_kaynagi: ?string, iptal_tarihi: ?string, zaman: string, hatalar: list<string>}
+ * @phpstan-type Dizi array{zincir: list<string>, zincir_gecerli: bool, sure_gecerli: bool, iptal: string, iptal_kaynagi: ?string, iptal_tarihi: ?string, zaman: string, hatalar: list<string>, sonuc: string, ara_iptal: list<array{ad: string, iptal: string, kaynak: ?string}>, desteklenmeyen: list<string>}
  */
 final class SertifikaDenetimi
 {
     /**
      * @param  list<Sertifika>  $zincir  yapraktan köke
      * @param  list<string>  $hatalar
+     * @param  list<array{ad: string, iptal: IptalDurumu, kaynak: ?string}>  $halkaIptal  ara sertifikaların iptal durumu (yaprak hariç)
+     * @param  list<string>  $desteklenmeyen  değerlendirilemeyen kritik uzantılar vb.; sonuç belirsiz olur
      */
     public function __construct(
         public readonly Sertifika $sertifika,
@@ -29,6 +31,8 @@ final class SertifikaDenetimi
         public readonly DateTimeImmutable $zaman,
         public readonly array $hatalar = [],
         public readonly ?string $kanit = null,
+        public readonly array $halkaIptal = [],
+        public readonly array $desteklenmeyen = [],
     ) {
     }
 
@@ -37,7 +41,22 @@ final class SertifikaDenetimi
      */
     public function gecerli(): bool
     {
-        return $this->zincirGecerli && $this->sureGecerli && $this->iptal === IptalDurumu::Gecerli;
+        return $this->sonuc() === 'gecerli';
+    }
+
+    /**
+     * `gecerli`, `gecersiz` ya da `belirsiz`. Eksik kanıt (ulaşılamayan iptal sunucusu, desteklenmeyen
+     * kritik uzantı, belirsiz ara sertifika iptali) hiçbir zaman `gecerli` sayılmaz.
+     */
+    public function sonuc(): string
+    {
+        if ($this->reddedilmeli()) {
+            return 'gecersiz';
+        }
+
+        $halkalarGecerli = array_reduce($this->halkaIptal, fn (bool $sonuc, array $halka) => $sonuc && $halka['iptal'] === IptalDurumu::Gecerli, true);
+
+        return $this->iptal === IptalDurumu::Gecerli && $halkalarGecerli && $this->desteklenmeyen === [] ? 'gecerli' : 'belirsiz';
     }
 
     /**
@@ -46,16 +65,24 @@ final class SertifikaDenetimi
      */
     public function reddedilmeli(): bool
     {
+        foreach ($this->halkaIptal as $halka) {
+            if ($halka['iptal'] === IptalDurumu::IptalEdildi) {
+                return true;
+            }
+        }
+
         return $this->iptal === IptalDurumu::IptalEdildi || ! $this->sureGecerli || ! $this->zincirGecerli;
     }
 
     public function ozet(): string
     {
         return match (true) {
+            array_filter($this->halkaIptal, fn (array $halka) => $halka['iptal'] === IptalDurumu::IptalEdildi) !== [] => 'Zincirdeki bir ara sertifika iptal edilmiş.',
             $this->iptal === IptalDurumu::IptalEdildi => 'Sertifika iptal edilmiş'.($this->iptalTarihi ? ' ('.$this->iptalTarihi->format('d.m.Y H:i').')' : '').'.',
             ! $this->sureGecerli => 'Sertifika imza anında geçerlilik süresi içinde değil.',
             ! $this->zincirGecerli => 'Sertifika güvenilir bir elektronik sertifika hizmet sağlayıcısına bağlanamadı.',
             $this->iptal === IptalDurumu::Bilinmiyor => 'Sertifikanın iptal durumu öğrenilemedi.',
+            $this->sonuc() === 'belirsiz' => 'Zincirin tamamı doğrulanamadı: ara sertifika iptali ya da bazı uzantılar değerlendirilemedi.',
             default => 'Sertifika geçerli; '.strtoupper((string) $this->iptalKaynagi).' ile iptal edilmediği doğrulandı.',
         };
     }
@@ -74,6 +101,9 @@ final class SertifikaDenetimi
             'iptal_tarihi' => $this->iptalTarihi?->format(DATE_ATOM),
             'zaman' => $this->zaman->format(DATE_ATOM),
             'hatalar' => $this->hatalar,
+            'sonuc' => $this->sonuc(),
+            'ara_iptal' => array_map(fn (array $halka) => ['ad' => $halka['ad'], 'iptal' => $halka['iptal']->value, 'kaynak' => $halka['kaynak']], $this->halkaIptal),
+            'desteklenmeyen' => $this->desteklenmeyen,
         ];
     }
 }

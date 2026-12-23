@@ -36,6 +36,35 @@ final class TestPki
             basicConstraints = critical, CA:true
             keyUsage = critical, keyCertSign, cRLSign
             subjectKeyIdentifier = hash
+            [ara]
+            basicConstraints = critical, CA:true
+            keyUsage = critical, keyCertSign, cRLSign
+            subjectKeyIdentifier = hash
+            crlDistributionPoints = URI:http://crlkok.test/kok.crl
+            [ara_sinirli]
+            basicConstraints = critical, CA:true, pathlen:0
+            keyUsage = critical, keyCertSign, cRLSign
+            subjectKeyIdentifier = hash
+            crlDistributionPoints = URI:http://crlkok.test/kok.crl
+            [ca_degil]
+            basicConstraints = critical, CA:false
+            keyUsage = critical, keyCertSign, cRLSign
+            subjectKeyIdentifier = hash
+            crlDistributionPoints = URI:http://crlkok.test/kok.crl
+            [sifreleme_yaprak]
+            basicConstraints = CA:false
+            keyUsage = critical, keyEncipherment
+            authorityInfoAccess = OCSP;URI:http://ocsp.test/, caIssuers;URI:http://depo.test/ara.crt
+            [bilinmeyen_kritik]
+            basicConstraints = CA:false
+            keyUsage = critical, digitalSignature
+            authorityInfoAccess = OCSP;URI:http://ocsp.test/, caIssuers;URI:http://depo.test/ara.crt
+            1.2.3.4.5 = critical, ASN1:UTF8String:x
+            [isim_kisiti_kritik]
+            basicConstraints = CA:false
+            keyUsage = critical, digitalSignature
+            authorityInfoAccess = OCSP;URI:http://ocsp.test/, caIssuers;URI:http://depo.test/ara.crt
+            nameConstraints = critical, permitted;DNS:ornek.test
             [yaprak]
             basicConstraints = CA:false
             keyUsage = critical, digitalSignature, nonRepudiation
@@ -50,7 +79,7 @@ final class TestPki
             CNF);
 
         [$this->kokAnahtar, $this->kok] = $this->sertifika(['commonName' => 'Test Kök'], null, null, 'ca', 1);
-        [$this->araAnahtar, $this->ara] = $this->sertifika(['commonName' => 'Test Ara'], $this->kok, $this->kokAnahtar, 'ca', 2);
+        [$this->araAnahtar, $this->ara] = $this->sertifika(['commonName' => 'Test Ara'], $this->kok, $this->kokAnahtar, 'ara', 2);
         [$this->tsaAnahtar, $this->tsa] = $this->sertifika(['commonName' => 'Test Zaman Damgası'], $this->kok, $this->kokAnahtar, 'tsa', 3);
     }
 
@@ -58,6 +87,17 @@ final class TestPki
      * @param  array<string, string>  $konu
      * @return array{0: mixed, 1: string}
      */
+    /**
+     * Herhangi bir yayıncı ve profil bölümüyle sertifika üretir (olumsuz yol testleri için).
+     *
+     * @param  array<string, string>  $konu
+     * @return array{0: mixed, 1: string}
+     */
+    public function uret(array $konu, string $yayinci, mixed $yayinciAnahtar, string $bolum, int $seri): array
+    {
+        return $this->sertifika($konu, $yayinci, $yayinciAnahtar, $bolum, $seri);
+    }
+
     public function imzaci(array $konu, int $seri = 1000): array
     {
         return $this->sertifika($konu, $this->ara, $this->araAnahtar, 'yaprak', $seri);
@@ -105,20 +145,23 @@ final class TestPki
     /**
      * @param  list<int>  $iptalEdilenler  seri numaraları
      */
-    public function crl(array $iptalEdilenler): string
+    public function crl(array $iptalEdilenler, bool $kokAdina = false, string $uzantilar = '', int $sonrakiSaniye = 86400): string
     {
+        $yayinci = $kokAdina ? $this->kok : $this->ara;
+        $anahtar = $kokAdina ? $this->kokAnahtar : $this->araAnahtar;
         $kayitlar = implode('', array_map(fn (int $seri) => Der::kodla(0x30, Der::tamsayi(self::baytlar($seri)).Der::kodla(0x17, gmdate('ymdHis', time() - 3600).'Z')), $iptalEdilenler));
 
         $tbs = Der::kodla(0x30,
             Der::tamsayi("\x01")
             .self::rsaSha256()
-            .$this->konu($this->ara)
+            .$this->konu($yayinci)
             .Der::kodla(0x17, gmdate('ymdHis', time() - 60).'Z')
-            .Der::kodla(0x17, gmdate('ymdHis', time() + 86400).'Z')
-            .($kayitlar !== '' ? Der::kodla(0x30, $kayitlar) : ''),
+            .Der::kodla(0x17, gmdate('ymdHis', time() + $sonrakiSaniye).'Z')
+            .($kayitlar !== '' ? Der::kodla(0x30, $kayitlar) : '')
+            .($uzantilar !== '' ? Der::kodla(0xA0, Der::kodla(0x30, $uzantilar)) : ''),
         );
 
-        openssl_sign($tbs, $imza, $this->araAnahtar, OPENSSL_ALGO_SHA256);
+        openssl_sign($tbs, $imza, $anahtar, OPENSSL_ALGO_SHA256);
 
         return Der::kodla(0x30, $tbs.self::rsaSha256().Der::kodla(0x03, "\0".$imza));
     }
