@@ -2,6 +2,8 @@
 
 ## [Yayımlanmadı]
 
+## [0.4.1] - 2026-12-23
+
 ### Eklendi
 - CAdES-C + X Long üretimi (`CadesProfilYukseltici::xUzunYukselt`, `CadesImzalayici` `uzunDonem`): imzacı ve zincirdeki her ara sertifika için OCSP/CRL canlı toplanır, `certificateRefs`, `revocationRefs`, `certValues`, `revocationValues` eklenir; imzalı nitelikler ve imza değeri bayt düzeyinde korunur. İptal edilmiş, zinciri doğrulanamamış, ara iptali denetlenmemiş ya da damgadan eski kanıt reddedilir. Çıktı `CadesProfilDenetleyici` ve OpenSSL ile doğrulanır; kodlama gerçek EYP X Long örnekleriyle aynı biçimdedir.
 
@@ -40,5 +42,6 @@
 
 Bkz. git etiketleri (`v0.2.0`, `v0.3.0`, `v0.3.1`).
 
-[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.4.0...HEAD
+[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/bahricanli/eyazisma/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/bahricanli/eyazisma/compare/v0.3.1...v0.4.0
