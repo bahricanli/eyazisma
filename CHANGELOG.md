@@ -1,0 +1,34 @@
+# Değişiklik günlüğü
+
+## [Yayımlanmadı] 0.4.0
+
+Hedef sürüm; merge, etiket ve yayın onay bekliyor.
+
+### Eklendi
+- CAdES-BES / EPES üretimi (`CadesOlusturucu`): imzalı nitelikler, DER SET OF sıralaması, signingCertificateV2, EPES politikası; RSA PKCS#1 v1.5, RSA-PSS ve ECDSA; yeni imzada SHA-1 yok.
+- Harici (iki aşamalı) imzalama: `HariciImzalayici`, değişmez `CadesHazirlik`, ham veri ya da önceden özetlenmiş girdi, imza değeri eklenmeden doğrulanır, sürümlü ve HMAC'li serileştirme (özel anahtar/PIN içermez). Mobil imza operatör kodu yoktur; yalnız hazırlık.
+- `CadesImzalayici`: yeni üreticiyi mevcut `Imzalayici` sözleşmesine bağlar, isteğe bağlı CAdES-T yükseltmesi.
+- Profil tespiti (`CadesProfilDenetleyici`): imzacı başına BES, EPES, T, C, X Long ve A (ATSv2); yalnız kanıtla doğrulananı `dogrulandi` raporlar. ATSv2 özet girdisi gerçek EYP mühürleriyle doğrulandı.
+- Profil yükseltme (`CadesProfilYukseltici::tyeYukselt`): BES/EPES'ten T'ye; imzalı nitelikler ve imza değeri bayt düzeyinde korunur, geçersiz imza reddedilir, tekrar çağrı damga harcamaz.
+- Sertifika yolu denetimi: basicConstraints/pathLen, keyUsage, EKU, kritik uzantılar, zayıf imza algoritması, ara sertifika iptali; `SertifikaDenetimi::sonuc()` (`gecerli`/`gecersiz`/`belirsiz`), `SertifikaDenetimPolitikasi`, `SertifikaAmaci`.
+- `Paket::profilDenetle()` (EYP 2.x sıkı mod) ve `Paket::imzalariDenetle()`.
+- Laravel: `eyazisma.denetim` ayarları ve `EYazismaManager::sertifikaDenetleyici()`.
+- `docs/cades-standards.md`: standart bulguları, engeller, gerçek örnek gözlemleri.
+
+### Değişti
+- `Paket::dogrula()` açıkça yapısal denetim olarak belgelendi; davranışı değişmedi.
+- OCSP: CertID eşleşmesi, `thisUpdate`/`nextUpdate` ve yetkili imzacının süresi denetlenir. CRL: yayıncı, `nextUpdate` zorunlu, kapsam denetimi. Delta/dolaylı/kısmi CRL artık `geçerli` kanıtı sayılmaz.
+- Ara sertifikaların iptali varsayılan olarak denetlenir; kanıtlanamazsa sonuç `belirsiz` (eskiden hiç denetlenmezdi). Gevşetmek için `araIptalZorunlu: false`.
+- `AkisHttpIstemci` sertleştirildi: genel olmayan adresler reddedilir, yönlendirmeler elle ve her adımda denetlenir, yanıt boyutu sınırlıdır. **Kırıcı olabilir:** özel ağdaki TSA/OCSP için `ozelAdreslereIzin: true` verilmelidir.
+- `Cades::birlestir()` arşiv zaman damgası içeren imzacıları birleştirmeyi reddeder (damgayı bozardı).
+- CI: `openssl` eklentisi eklendi.
+
+### Bilinen sınırlar
+- CAdES-C, X Long ve A üretilmez; ATSv3/ATSHashIndex desteklenmez.
+- Bağımsız doğrulayıcılarla (EU DSS, Kamu SM, resmî EYP araçları) çapraz doğrulama yapılmadı; yalnız iki gerçek EYP 2.x paketiyle ve OpenSSL ile sınandı. Yayın öncesi açık iş.
+- P4 politika özeti resmî kaynaktan doğrulanmadı; kütüphane gömmez.
+- Delta/dolaylı CRL, nameConstraints ve politika işleme yok.
+
+## 0.3.1 ve öncesi
+
+Bkz. git etiketleri (`v0.2.0`, `v0.3.0`, `v0.3.1`).
