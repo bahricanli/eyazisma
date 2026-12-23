@@ -441,7 +441,7 @@ final class CadesProfilDenetleyici
      *
      * @return array{encap: string, sertifikalar: string, iptaller: string}
      */
-    private static function imzaliVeriParcalari(string $cades): array
+    public static function imzaliVeriParcalari(string $cades): array
     {
         $icerikBilgisi = Der::ogeler(Der::tek($cades)['icerik']);
         $alanlar = Der::ogeler(Der::tek($icerikBilgisi[1]['icerik'])['icerik']);
@@ -459,6 +459,28 @@ final class CadesProfilDenetleyici
     }
 
     /**
+     * ATSv2 özet girdisi; hem doğrulama hem üretim bunu kullanır (kural gerçek EYP mühürleriyle sınandı).
+     *
+     * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
+     * @param  list<array{etiket: int, ham: string, icerik: string}>  $alanlar  SignerInfo alanları
+     * @param  list<string>  $onceki  damgadan ÖNCEKİ imzasız niteliklerin ham DER'i, saklanan sırayla
+     *
+     * @internal
+     */
+    public static function arsivV2Girdisi(array $sd, array $alanlar, array $onceki): string
+    {
+        $govde = '';
+
+        foreach ($alanlar as $alan) {
+            if ($alan['etiket'] !== 0xA1) {
+                $govde .= $alan['ham'];
+            }
+        }
+
+        return $sd['encap'].$sd['sertifikalar'].$sd['iptaller'].$govde.Der::kodla(0xA1, implode('', $onceki));
+    }
+
+    /**
      * ATSv2 (id-aa-ets-archiveTimestampV2) doğrulaması. Özet girdisi (TS 101 733 §6.4.1; gerçek bir EYP
      * mührü üzerinde doğrulanmış okuma, docs/cades-standards.md §8):
      *   encapContentInfo (TLV) ‖ certificates [0] (TLV, saklandığı gibi) ‖ crls [1] (varsa) ‖
@@ -473,15 +495,6 @@ final class CadesProfilDenetleyici
      */
     private static function arsivV2(array $alanlar, array $imzasizHam, array $sd): array
     {
-        $govde = '';
-
-        foreach ($alanlar as $alan) {
-            if ($alan['etiket'] !== 0xA1) {
-                $govde .= $alan['ham'];
-            }
-        }
-
-        $sabit = $sd['encap'].$sd['sertifikalar'].$sd['iptaller'].$govde;
         $onceki = [];
         $sonZaman = null;
         $not = [];
@@ -505,7 +518,7 @@ final class CadesProfilDenetleyici
                 return ['mevcut', [...$not, "Arşiv damgası desteklenmeyen özet kullanıyor: {$bilgi->algoritma}."]];
             }
 
-            $girdi = $sabit.Der::kodla(0xA1, implode('', $onceki));
+            $girdi = self::arsivV2Girdisi($sd, $alanlar, $onceki);
 
             if (! hash_equals(hash($bilgi->algoritma, $girdi, true), $bilgi->ozet)) {
                 return ['mevcut', [...$not, 'ATSv2 özeti beklenen girdiyle eşleşmedi (yorum farkı olabilir): belirsiz.']];

@@ -5,6 +5,7 @@ namespace BahriCanli\EYazisma\Cades;
 use BahriCanli\EYazisma\Contracts\ZamanDamgasiSaglayici;
 use BahriCanli\EYazisma\Denetim\IptalDurumu;
 use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
+use BahriCanli\EYazisma\Enums\ArsivZamanDamgasiSurumu;
 use BahriCanli\EYazisma\Enums\CadesProfili;
 use BahriCanli\EYazisma\Enums\ImzaAlgoritmasi;
 use BahriCanli\EYazisma\Exceptions\EYazismaException;
@@ -14,8 +15,8 @@ use BahriCanli\EYazisma\ZamanDamgasi\DamgaBilgisi;
  * Var olan bir CAdES imzasını bir üst profile taşır. Hiçbir adım imzalı nitelikleri ya da imza değerini
  * değiştirmez (bayt düzeyinde korunur) ve hedef profil kanıtla doğrulanmadan başarı dönmez.
  *
- * Desteklenen: BES/EPES -> T (`tyeYukselt`) ve T -> C + X Long (`xUzunYukselt`). A (arşiv damgası)
- * üretilmez. Hedefe ulaşılamıyorsa istisna fırlatılır, düşük profil yüksekmiş gibi sunulmaz.
+ * Desteklenen: BES/EPES -> T (`tyeYukselt`), T -> C + X Long (`xUzunYukselt`) ve X Long -> A (`arsivYukselt`,
+ * yalnız ATSv2; ATSv3 üretilmez). Hedefe ulaşılamıyorsa istisna fırlatılır, düşük profil yüksekmiş gibi sunulmaz.
  */
 final class CadesProfilYukseltici
 {
@@ -217,7 +218,146 @@ final class CadesProfilYukseltici
         }
 
         // İmzalı nitelikler ve imza değeri ham baytlarıyla aynen kalır; yalnız imzasız küme genişler.
-        return Der::dizi(...[...array_column($alanlar, 'ham'), Der::kume(0xA1, $imzasizlar)]);
+        return Der::dizi(...[...array_column($alanlar, 'ham'), Der::kodla(0xA1, implode('', $imzasizlar))]);
+    }
+
+    /**
+     * Doğrulanmış X Long'u olan her imzacıya arşiv zaman damgası (CAdES-A) ekler ya da yeniler.
+     *
+     * Yalnız `AtsV2` üretilir (EYP mühürlerinde gözlenen biçim; özet girdisi gerçek mühürlerle sınandı,
+     * docs/cades-standards.md §8). ETSI EN 319 122-1 yeni üretimde ATSv3'ü önerir; `AtsV3` burada kapalıdır.
+     * Damga, SignedData'nın `encapContentInfo`, `certificates`, `crls` ve imzacının tüm alanları ile damgadan
+     * önceki imzasız niteliklerin özetidir; yeni damga imzasız kümenin SONUNA, sıra bozulmadan eklenir.
+     *
+     * Reddedilen durumlar (istisna): doğrulanmış X Long yok; doğrulanamayan ya da ATSv3 arşiv damgası var;
+     * sağlayıcı istenen özeti taşımayan ya da önceki damgalardan eski bir damga verdi; SignedData yeniden
+     * kurulurken sertifika/CRL kümesi değişecekti (mevcut arşiv damgaları bozulurdu).
+     * Doğrulanmış arşiv damgası olan imzacıya dokunulmaz; `yenile: true` ile üzerine yenisi eklenir
+     * (zaman damgası algoritması zayıflamadan önce uzun ömür için).
+     *
+     * Bilinen sınır: damga sunucusu sertifikasının iptal verisi eklenmez; yenileme bunu telafi etmez.
+     *
+     * @throws EYazismaException
+     */
+    public static function arsivYukselt(string $cades, ZamanDamgasiSaglayici $saglayici, ArsivZamanDamgasiSurumu $surum, string $algoritma = 'sha256', bool $yenile = false): string
+    {
+        if ($surum === ArsivZamanDamgasiSurumu::AtsV3) {
+            throw new EYazismaException('ATSv3 (ATSHashIndex) bu sürümde üretilmez: gerçek örnek ve Kamu SM P4 uyumu doğrulanmadı.');
+        }
+
+        if (! in_array($algoritma, ['sha256', 'sha384', 'sha512'], true)) {
+            throw new EYazismaException("Arşiv damgası için desteklenmeyen özet: {$algoritma}.");
+        }
+
+        $sd = CadesProfilDenetleyici::imzaliVeriParcalari($cades);
+        $parca = Cades::yapisi($cades);
+
+        if (CadesProfilDenetleyici::imzaliVeriParcalari(Cades::kur($parca)) !== $sd) {
+            throw new EYazismaException('SignedData yeniden kurulurken sertifika/CRL kümesi değişecek; mevcut arşiv damgaları bozulacağından işlem reddedildi.');
+        }
+
+        $profiller = CadesProfilDenetleyici::incele($cades);
+        $degisen = [];
+
+        foreach ($parca['imzacilar'] as $sira => $imzaci) {
+            $kim = 'İmzacı '.($sira + 1);
+            $profil = $profiller[$sira];
+            $durum = $profil->durum(CadesProfili::A);
+
+            if (in_array(CadesProfilDenetleyici::OID_ARSIV_V3, $profil->nitelikler, true)) {
+                throw new EYazismaException("$kim: ATSv3 arşiv damgası var; bu sürüm ATSv3'ü doğrulamaz ya da üzerine eklemez.");
+            }
+
+            if ($durum === 'dogrulandi' && ! $yenile) {
+                continue;
+            }
+
+            if ($durum !== 'dogrulandi' && $durum !== 'eksik') {
+                throw new EYazismaException("$kim: doğrulanamayan bir arşiv damgası var; üzerine yenisi eklenmez.");
+            }
+
+            if ($profil->durum(CadesProfili::XUzun) !== 'dogrulandi') {
+                throw new EYazismaException("$kim: doğrulanmış X Long olmadan arşiv damgası eklenemez; önce xUzunYukselt().");
+            }
+
+            $parca['imzacilar'][$sira] = self::arsivEkle($imzaci, $kim, $sd, $saglayici, $algoritma);
+            $degisen[] = $sira;
+        }
+
+        if ($degisen === []) {
+            return $cades;
+        }
+
+        $yeni = Cades::kur($parca);
+
+        if (CadesProfilDenetleyici::imzaliVeriParcalari($yeni) !== $sd) {
+            throw new EYazismaException('Arşiv damgası sonrası SignedData sertifika/CRL kümesi değişti; sonuç atıldı.');
+        }
+
+        $sonuc = CadesProfilDenetleyici::incele($yeni);
+
+        // kur() imzacı kümesini DER sırasına dizer; değişen imzacıyı baytlarıyla bulup denetle.
+        $yeniImzacilar = Cades::yapisi($yeni)['imzacilar'];
+
+        foreach ($degisen as $sira) {
+            $yeniSira = array_search($parca['imzacilar'][$sira], $yeniImzacilar, true);
+
+            if ($yeniSira === false) {
+                throw new EYazismaException('İmzacı '.($sira + 1).': yeniden kurulan imzada bulunamadı; sonuç atıldı.');
+            }
+
+            if ($sonuc[$yeniSira]->durum(CadesProfili::A) !== 'dogrulandi') {
+                throw new EYazismaException('İmzacı '.($sira + 1).': arşiv damgası eklendi ama doğrulanamadı: '.implode(' ', $sonuc[$yeniSira]->bulgular));
+            }
+        }
+
+        return $yeni;
+    }
+
+    /**
+     * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
+     */
+    private static function arsivEkle(string $imzaci, string $kim, array $sd, ZamanDamgasiSaglayici $saglayici, string $algoritma): string
+    {
+        $alanlar = Der::ogeler(Der::tek($imzaci)['icerik']);
+        $onceki = [];
+        $enGec = null;
+
+        if (end($alanlar)['etiket'] === 0xA1) {
+            foreach (Der::ogeler(end($alanlar)['icerik']) as $nitelik) {
+                $parcalar = Der::ogeler($nitelik['icerik']);
+                $oid = Der::oidCoz($parcalar[0]['ham']);
+                $onceki[] = $nitelik['ham'];
+
+                if (in_array($oid, [CadesProfilDenetleyici::OID_ZAMAN_DAMGASI, CadesProfilDenetleyici::OID_ARSIV_V2], true)) {
+                    $zaman = DamgaBilgisi::coz(Der::ogeler($parcalar[1]['icerik'])[0]['ham'])->zaman;
+                    $enGec = $enGec === null || $zaman > $enGec ? $zaman : $enGec;
+                }
+            }
+        }
+
+        $girdi = CadesProfilDenetleyici::arsivV2Girdisi($sd, $alanlar, $onceki);
+        $damga = $saglayici->damga(hash($algoritma, $girdi, true), $algoritma);
+        $bilgi = DamgaBilgisi::coz($damga);
+
+        if ($bilgi->algoritma !== $algoritma || ! hash_equals(hash($algoritma, $girdi, true), $bilgi->ozet)) {
+            throw new EYazismaException("$kim: zaman damgası istenen arşiv özetini taşımıyor.");
+        }
+
+        if ($enGec !== null && $bilgi->zaman < $enGec) {
+            throw new EYazismaException("$kim: arşiv damgası önceki damgalardan eski; zaman sırası bozulurdu.");
+        }
+
+        $onceki[] = Der::dizi(Der::oid(CadesProfilDenetleyici::OID_ARSIV_V2), Der::kodla(0x31, $damga));
+
+        // Sıra korunur (DER sıralaması YOK): ATSv2 özeti damgadan önceki niteliklerin saklanan sırasına bağlıdır.
+        $imzasiz = Der::kodla(0xA1, implode('', $onceki));
+
+        if (end($alanlar)['etiket'] === 0xA1) {
+            array_pop($alanlar);
+        }
+
+        return Der::dizi(...[...array_column($alanlar, 'ham'), $imzasiz]);
     }
 
     private static function damgaEkle(string $imzaci, ZamanDamgasiSaglayici $saglayici, string $algoritma): string
@@ -240,6 +380,6 @@ final class CadesProfilYukseltici
         $imzasizlar[] = Der::dizi(Der::oid(CadesProfilDenetleyici::OID_ZAMAN_DAMGASI), Der::kodla(0x31, $damga));
 
         // İmzalı nitelikler ve imza değeri ham baytlarıyla aynen kalır; yalnız imzasız küme genişler.
-        return Der::dizi(...[...array_column($alanlar, 'ham'), Der::kume(0xA1, $imzasizlar)]);
+        return Der::dizi(...[...array_column($alanlar, 'ham'), Der::kodla(0xA1, implode('', $imzasizlar))]);
     }
 }
