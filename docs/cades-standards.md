@@ -30,8 +30,10 @@ Kaynak: Profiller Rehberi, Tablo 1 ve §8.4; P4 politikası §4.1.2, §4.2.1.2�
 - **Politika OID'i:** `2.16.792.1.61.0.1.5070.3.3.1` (Politika-3, SürümNo-1). P2: `...3.1.1`, P3: `...3.2.1`.
 - **İmzalı nitelikler (zorunlu):** contentType, messageDigest, signingCertificateV2, signingTime, sigPolicyId.
 - **İmzasız nitelikler (zorunlu):** signatureTimeStampToken, certificateRefs, revocationRefs, certValues, revocationValues.
-  `escTimeStamp` / `certCRLTimestamp` P4 listesinde **yok**. Yani P4, CAdES-X Long **Type 1** biçiminde zaman damgası
-  istemeyen XL'dir; X Type 1/2 zaman damgalı varyantlar P4 için gerekli değildir.
+  `escTimeStamp` / `certCRLTimestamp` P4 listesinde **yok**. Rehberin dipnotu ES-XL'i yalnızca "CAdES-XL" ile eşler.
+  Yani P4, `escTimeStamp` (Type 1) ya da `certCRLTimestamp` (Type 2) içermeyen, düz "CAdES-XL"dir. **Düzeltme:** bu
+  belgenin ilk sürümü ve sohbetteki özet bunu "X Long Type 1" diye adlandırmıştı; yanlıştı, Type 1 `escTimeStamp`'in
+  varlığıyla tanımlanır. Profil tespiti P4'ü `escTimeStamp` aramadan tanımalıdır.
 - **Sertifika:** imzacının sertifikası SignedData `certificates` alanında bulunmalı; ara sertifikaların bulunması zorunlu değil.
 - **İptal:** imza sertifikası için ÇİSDuP (OCSP) zorunlu; zincirdeki ESHS sertifikaları için SİL ya da ÇİSDuP.
 - **Zaman damgası:** signingTime'dan en geç 2 saat sonra alınmalı. Doğrulama sırasında sertifika geçerliliği damga
@@ -87,6 +89,20 @@ sertifika ya da yeni damga eklemek önceki damgayı bozmaz.
 SignedData'ya eklenir. Zaten ATSv2/LTV varsa SignedData `certificates`/`crls` **değiştirilmez**; yeni veri en son arşiv
 damgasının belirtecine (TSU SignedData'sı ya da belirtece eklenen `certValues`/`revocationValues`) konur. Delta CRL
 varsa tam CRL kümesi eklenir. Yeni damga, öncekinden **daha güçlü algoritma** kullanmalıdır (TS 101 733 §6.4.1).
+
+**ATSHashIndex'in iki sürümü var; ikisi de farklı.** Doğrulayıcı ikisini de okuyabilmelidir:
+
+| | TS 101 733 V2.2.1 §6.4.2 `ats-hash-index` | EN 319 122-1 V1.3.1 §5.5.2 `ats-hash-index-v3` |
+|---|---|---|
+| OID | `0.4.0.1733.2.5` | `0.4.0.19122.1.5` |
+| `hashIndAlgorithm` | `DEFAULT sha256` (kodlamada belirsizlik doğurur) | zorunlu, DEFAULT yok |
+| unsigned alan adı | `unsignedAttrsHashIndex`: her **Attribute** için bir özet | `unsignedAttrValuesHashIndex`: her **AttributeValue** için ayrı özet (`attrType ‖ değer`) |
+| durum | EN 319 122-1 A.2.6: **kullanımdan kaldırıldı** | güncel |
+
+Her iki belgede de ATSv3'ün kendisi aynı OID'dir (`0.4.0.1733.2.4`) ve aynı dört parçalı özet girdisini kullanır; fark
+yalnızca dizinin biçimindedir. EN 319 122-1 A.2.4–A.2.5: **ATSv2 ve long-term-validation kullanımdan kaldırıldı; yeni
+ATSv2 üretilmemeli**, ömür ATSv3 ile uzatılmalıdır. Yani: ATSv2 yalnız **okunur ve doğrulanır**; yeni üretimde ATSv3
+(`ats-hash-index-v3`) seçilir. EYP'nin ATSv2 beklemesi ihtimali engel 4'te açık kalır.
 
 **Standardın kendi tutarsızlığı.** EN 319 122-1 §5.5.3 metni, ATSv3'ün "id-aa-signatureTimeStampToken OID ile
 tanımlanacağını" yazıyor, hemen altındaki tanım ise `0.4.0.1733.2.4` veriyor. Büyük olasılıkla yazım hatasıdır; EU DSS
@@ -147,13 +163,22 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
    (https://testeyazisma.tccb.gov.tr/) var. Karşılıklı doğrulama için kullanılacak; çalışma zamanı bağımlılığı değil.
    Erişim yoksa bu bir yayın engeli olarak kalır.
 
+7. **Kamu SM wiki sayfaları okunamadı.** `yazilim.kamusm.gov.tr/eit-wiki/...p4_cades-a` ve
+   `.../esya-api/...esya:eimza:tipler` ürün dizinine (`kamusm.bilgem.tubitak.gov.tr/urunler/yazilim/`) yönleniyor; içerik
+   alınamadı. MA3 API PDF'i yalnız "ES-XL" ve "ES-A" imza düzeylerini sayıyor, ATS sürümü ya da politika yazmıyor. Kamu SM
+   P4 CAdES-A'nın hangi ATS sürümünü kullandığı **doğrulanamadı**. Yol: EYP Java/.NET API v2.1 örnek mührü ya da Kamu
+   SM'den belge. Bu ikili dosyalar (zip) kullanıcı onayı olmadan indirilmez.
+8. **Gerçek ATSv2/ATSv3 örneği yok.** Özet girdisi okumaları (imzaya `signatureValue`'nun dahil olması, ATSv3'te
+   `signedAttrs` etiketi) gerçek örnekle ya da EU DSS ile doğrulanana kadar doğrulayıcı uyuşmazlığı `geçersiz` değil
+   `belirsiz` raporlar.
+
 ## 5. Mevcut kod incelemesi (v0.3.1)
 
 `Der` ve `Cades` aşağıdaki sınırlarla çalışıyor; WP1 öncesinde ele alınacak:
 
 | Bulgu | Yer | Etki |
 |---|---|---|
-| `Der::kume()` kopyaları siler (`array_unique`) ve düz bayt sıralaması yapar. DER "SET OF" sıralaması kısa öğeyi sıfırla doldurarak karşılaştırır; öğelerden biri diğerinin öneki ise sıra farklı çıkabilir. | `src/Cades/Der.php:135` | signedAttrs'ta yanlış kodlama ve bozuk imza. İmzalı nitelikler için ayrı, kopyayı silmeyen ve doğru sıralayan bir kodlayıcı gerekir. |
+| `Der::kume()` kopyaları siler (`array_unique`) ve öğeleri yeniden sıralar. Tam bir DER TLV başka bir TLV'nin kendisi olmayan öneki olamaz; bu yüzden düz bayt sıralaması DER "SET OF" sıralamasıyla aynı sonucu verir (önceki "önek" iddiası geri alındı). | `src/Cades/Der.php:135` | Asıl tehlike sıralama değil, **yeniden kurma**: `Cades::kur()` sertifika, CRL, imzacı ve imzasız nitelikleri kopyasız ve yeniden sıralı yazar. Kanonik olmayan bir üreticinin imzasında ya da ATS taşıyan imzada bu, damganın kapsadığı baytları değiştirir. Dokunulmayan öğeler ham kalmalı; ATS varsa kök `certificates`/`crls` değiştirilmemeli; `birlestir` arşiv damgalı imzayı reddetmeli. Yapılacak: `yapisi` + `kur` bayt-özdeşlik testi. |
 | `Der::oge()` en kısa uzunluk biçimini zorlamıyor (ör. `81 05`). | `src/Cades/Der.php:167` | Okuma toleransı; sıkı doğrulama modunda reddedilmeli. |
 | Uzunluk üst sınırı yok (4 bayt, ~4 GB); iç içe derinlik sınırı yok. | `src/Cades/Der.php:170` | Kaynak sınırı; kötü niyetli girdide bellek tüketimi. |
 | `Cades::ac()` `OPENSSL_CMS_NOVERIFY` ile doğruluyor; imzacının sertifikasıyla signingCertificateV2 eşleşmesine bakmıyor. | `src/Cades/Cades.php:61` | "Matematik doğru" ile "profil uygun" ayrımı; sıkı API'de ayrıca denetlenecek. |
