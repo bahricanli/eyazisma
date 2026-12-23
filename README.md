@@ -29,6 +29,8 @@ Paket yapısı Cumhurbaşkanlığı'nın yayımladığı [e-Yazışma Teknik Reh
 
 Rehbere göre geçerli bir 2.x paket için **nitelikli elektronik imza** (P4, CAdES-X Long) ve kurumun **elektronik mührü** (P4, CAdES-A) gerekir. 1.x pakette mühür isteğe bağlıdır. İmza da mühür de bu kütüphanenin dışında sağlanır.
 
+Kütüphanenin uygulamalar, Go imza köprüsü ve mobil imza planıyla ilişkisi için [docs/proje-yapisi.md](docs/proje-yapisi.md) dosyasına bakın.
+
 ## Kurulum
 
 ```bash
