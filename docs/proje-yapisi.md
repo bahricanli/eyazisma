@@ -15,6 +15,20 @@ Uygulama (Dernek yazılımı, e-yazisma.com.tr)
 bahricanli/eyazisma (bu PHP kütüphanesi)
 ```
 
+## Depolar
+
+| Parça | Depo |
+|---|---|
+| PHP kütüphanesi (bu depo) | [bahricanli/eyazisma](https://github.com/bahricanli/eyazisma) |
+| Dernek yazılımı | [dernekyazilimi/dernekyazilimi](https://github.com/dernekyazilimi/dernekyazilimi) |
+| Go imza köprüsü | [bahricanli/eyazisma-imza](https://github.com/bahricanli/eyazisma-imza) |
+| Firefox eklentisi | [bahricanli/eyazisma-imza-firefox](https://github.com/bahricanli/eyazisma-imza-firefox) |
+| Chrome eklentisi (Chrome ve Firefox bağlantısı) | [bahricanli/eyazisma-imza-chrome](https://github.com/bahricanli/eyazisma-imza-chrome) |
+
+e-yazisma.com.tr uygulamasının herkese açık bir deposu yoktur.
+
+## Ayrıntı
+
 - **Uygulamalar:** Dernek yazılımı ve e-yazisma.com.tr bu PHP kütüphanesini kullanır.
 - **Elektronik imza:** İmzayı kullanıcının bilgisayarında [`eyazisma-imza`](https://github.com/bahricanli/eyazisma-imza) (Go) atar; Firefox ve Chrome eklentileri bu uygulamayı çağırır. Köprü yalnız CAdES-BES ve CAdES-T üretir.
 - **Sunucu tarafı:** İmza sunucuya geldiğinde bu kütüphane okur, doğrular ve gerekirse X Long (imza) ya da A (mühür) düzeyine yükseltir. X Long ve A köprüye eklenmez.
