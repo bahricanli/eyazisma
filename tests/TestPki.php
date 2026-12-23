@@ -76,6 +76,7 @@ final class TestPki
             keyUsage = critical, digitalSignature
             extendedKeyUsage = critical, timeStamping
             subjectKeyIdentifier = hash
+            crlDistributionPoints = URI:http://crlkok.test/kok.crl
             CNF);
 
         [$this->kokAnahtar, $this->kok] = $this->sertifika(['commonName' => 'Test Kök'], null, null, 'ca', 1);

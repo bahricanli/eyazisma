@@ -6,6 +6,7 @@ use BahriCanli\EYazisma\Cades\Cades;
 use BahriCanli\EYazisma\Cades\CadesProfilDenetleyici;
 use BahriCanli\EYazisma\Cades\Der;
 use BahriCanli\EYazisma\Cades\ImzaPolitikasi;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
 use BahriCanli\EYazisma\Enums\CadesProfili;
 use BahriCanli\EYazisma\Enums\Seviye;
 use BahriCanli\EYazisma\Enums\Surum;
@@ -30,17 +31,19 @@ final class ProfilDenetimi
 
     private const OID_IMZA_POLITIKASI = '1.2.840.113549.1.9.16.2.15';
 
-    public function denetle(Paket $paket): Rapor
+    public function denetle(Paket $paket, ?SertifikaDenetleyici $denetleyici = null): Rapor
     {
         if ($paket->surum() === Surum::V1) {
             return new Rapor([new Bulgu(Seviye::Uyari, 'EYP 1.x paketinde sıkı profil denetimi uygulanmaz.')]);
         }
 
         $bulgular = [];
-        $this->bilesen($bulgular, 'Elektronik İmza', $paket->imza(), $paket->paketOzeti(), 'Paket Özeti', CadesProfili::XUzun);
-        $this->bilesen($bulgular, 'Elektronik Mühür', $paket->muhur(), $paket->nihaiOzet(), 'Nihai Özet', CadesProfili::A);
+        $this->bilesen($bulgular, 'Elektronik İmza', $paket->imza(), $paket->paketOzeti(), 'Paket Özeti', CadesProfili::XUzun, $denetleyici);
+        $this->bilesen($bulgular, 'Elektronik Mühür', $paket->muhur(), $paket->nihaiOzet(), 'Nihai Özet', CadesProfili::A, $denetleyici);
 
-        $bulgular[] = new Bulgu(Seviye::Uyari, 'Sertifika zinciri, iptal durumu ve zaman damgası sunucusu güveni bu denetimde değerlendirilmedi; profil uygunluğu nitelikli imza ya da hukuki geçerlilik anlamına gelmez.');
+        $bulgular[] = new Bulgu(Seviye::Uyari, $denetleyici === null
+            ? 'Sertifika zinciri, iptal durumu ve zaman damgası sunucusu güveni bu denetimde değerlendirilmedi; profil uygunluğu nitelikli imza ya da hukuki geçerlilik anlamına gelmez.'
+            : 'Zaman damgası sunucularının zinciri ve iptali denetlendi; imzacı sertifikasının zinciri ve iptali bu denetimde değerlendirilmedi (bkz. imzalariDenetle); profil uygunluğu nitelikli imza ya da hukuki geçerlilik anlamına gelmez.');
 
         return new Rapor($bulgular);
     }
@@ -48,7 +51,7 @@ final class ProfilDenetimi
     /**
      * @param  list<Bulgu>  $bulgular
      */
-    private function bilesen(array &$bulgular, string $etiket, ?string $cades, ?string $beklenen, string $icerikAdi, CadesProfili $gereken): void
+    private function bilesen(array &$bulgular, string $etiket, ?string $cades, ?string $beklenen, string $icerikAdi, CadesProfili $gereken, ?SertifikaDenetleyici $denetleyici = null): void
     {
         if ($cades === null || $beklenen === null) {
             $bulgular[] = new Bulgu(Seviye::Hata, "\"{$etiket}\" bileşeni yok; profil denetlenemedi.");
@@ -59,7 +62,7 @@ final class ProfilDenetimi
         try {
             $parca = Cades::yapisi($cades);
             $icerik = Cades::ac($cades)['icerik'];
-            $profiller = CadesProfilDenetleyici::incele($cades);
+            $profiller = CadesProfilDenetleyici::incele($cades, $denetleyici);
         } catch (Throwable $hata) {
             $bulgular[] = new Bulgu(Seviye::Hata, "\"{$etiket}\" CAdES olarak işlenemedi: ".$hata->getMessage());
 

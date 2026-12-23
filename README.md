@@ -126,6 +126,8 @@ $a  = CadesProfilYukseltici::arsivYukselt($xl, $zds, ArsivZamanDamgasiSurumu::At
 
 Her imzacı ayrı değerlendirilir. `dogrulandi` yalnız kanıt denetlendiyse verilir (T için damga imzası, özeti ve TSA EKU; C/X Long için başvuruların sertifika ve iptal değerleriyle eşleşmesi; A için ATSv2 arşiv damgası). Nitelik var ama doğrulanamıyorsa `mevcut`, denetimden geçmediyse `gecersiz`; üst profiller bu durumda sağlanmış sayılmaz. Yükseltme imzalı nitelikleri ve imza değerini bayt düzeyinde korur, geçersiz imzayı yükseltmeyi reddeder ve doğrulanmış T varsa yeni damga harcamaz.
 
+**Zaman damgası sunucusu güveni:** `CadesProfilDenetleyici::incele($cades, $denetleyici)` ya da `$paket->profilDenetle($denetleyici)` bir `SertifikaDenetleyici` alırsa T ve arşiv damgalarının sunucu sertifikasının zinciri ve iptali damga anına göre denetlenir. Geçersizse profil `gecersiz`, kanıt eksikse `mevcut` olur; denetleyici verilmezse bulgu bunu "değerlendirilmedi" diye açıkça yazar. `xUzunYukselt` ve `arsivYukselt` bu denetimi kendi denetleyicileriyle yapar.
+
 **CAdES-A hakkında:** ATSv2 (`id-aa-ets-archiveTimestampV2`) özet girdisi iki gerçek EYP paketiyle doğrulandı; kural `docs/cades-standards.md` §8'dedir. ATSv3 / ATSHashIndex için gerçek örnek ve Kamu SM P4 uyumu doğrulanmadığından desteklenmez; ATSv3 içeren imza yalnız "mevcut" raporlanır. İki gerçek EYP 2.x örneğinde imza X Long, mühür A olarak tespit edildi; bu, resmî doğrulayıcılarla çapraz doğrulamanın yerini tutmaz.
 
 ### 2. İmzala
@@ -314,7 +316,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-Gerçek bir EYP 2.x paketiyle opt-in testler: `EYP_ORNEK_DOSYASI=/yol/paket.eyp` (sıkı mod) ve `EYP_ORNEK_DIZINI=/yol/acilmis-paket` (profil tespiti). Bu dosyalar depoya eklenmez.
+Gerçek bir EYP 2.x paketiyle opt-in testler: `EYP_ORNEK_DOSYASI=/yol/paket.eyp` (sıkı mod) ve `EYP_ORNEK_DIZINI=/yol/acilmis-paket` (profil tespiti). Bu dosyalar depoya eklenmez. Gerçek zaman damgası sunucusuna karşı opt-in test: `EYP_TSA_URL`, `EYP_TSA_KIMLIK` (`basic`/`kamusm`/`yok`), `EYP_TSA_KULLANICI`, `EYP_TSA_PAROLA`; sunucu zincirini de denetlemek için `EYP_KOK_DIZINI`. Kimlik bilgileri yalnız ortam değişkeninden okunur, depoya ya da loga yazılmaz.
 
 ## Kaynaklar
 

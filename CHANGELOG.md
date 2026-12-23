@@ -2,6 +2,10 @@
 
 ## [Yayımlanmadı]
 
+### Eklendi
+- Zaman damgası sunucusu güveni: `CadesProfilDenetleyici::incele()` ve `Paket::profilDenetle()` isteğe bağlı `SertifikaDenetleyici` alır; T ve arşiv damgalarının sunucu sertifikasının zinciri ve iptali damga anına göre denetlenir (geçersiz: `gecersiz`, eksik kanıt: `mevcut`). `xUzunYukselt` ve `arsivYukselt` zinciri kanıtlanamayan damgayla yükseltmeyi reddeder.
+- Opt-in canlı zaman damgası testi (`EYP_TSA_URL` vb. ortam değişkenleri).
+
 ## [0.5.0] - 2026-12-23
 
 ### Eklendi
