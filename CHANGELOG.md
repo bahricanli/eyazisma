@@ -2,11 +2,18 @@
 
 ## [Yayımlanmadı]
 
+## [0.5.0] - 2026-12-23
+
 ### Eklendi
 - CAdES-A üretimi (`CadesProfilYukseltici::arsivYukselt`, `CadesImzalayici` `arsiv`): doğrulanmış X Long'a ATSv2 arşiv zaman damgası ekler, `yenile: true` ile üzerine yenisini ekler. `ArsivZamanDamgasiSurumu` varsayılansızdır; `AtsV3` bu sürümde açıkça reddedilir. İmzalı nitelikler, imza değeri ve önceki imzasız nitelikler (sıralarıyla) bayt düzeyinde korunur; sertifika/CRL kümesinin yeniden kurulurken değişeceği durumlar reddedilir. Gerçek EYP X Long imzası üzerinde üretilen nitelik sırası gerçek mühürle aynıdır.
 
 ### Değişti
 - T ve X Long yükseltmesi imzasız nitelikleri artık DER sıralaması yerine ekleme sırasıyla yazar (gerçek EYP örnekleriyle aynı; ATSv2 özeti saklanan sıraya bağlıdır).
+
+### Bilinen sınırlar
+- ATSv3/ATSHashIndex üretilmez ve doğrulanmaz; ETSI yeni üretimde ATSv3'ü önerir, ATSv2 yalnız EYP uyumu için üretilir.
+- Arşiv damgasının sunucu sertifikası için iptal verisi eklenmez.
+- Bağımsız doğrulayıcılarla (EU DSS, Kamu SM, resmî EYP araçları) çapraz doğrulama yapılmadı; yalnız OpenSSL ve iki gerçek EYP 2.x paketiyle sınandı.
 
 ## [0.4.1] - 2026-12-23
 
@@ -48,6 +55,7 @@
 
 Bkz. git etiketleri (`v0.2.0`, `v0.3.0`, `v0.3.1`).
 
-[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.4.1...HEAD
+[Yayımlanmadı]: https://github.com/bahricanli/eyazisma/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/bahricanli/eyazisma/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/bahricanli/eyazisma/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/bahricanli/eyazisma/compare/v0.3.1...v0.4.0
