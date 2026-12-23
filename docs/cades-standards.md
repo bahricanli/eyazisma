@@ -1,0 +1,102 @@
+# CAdES standart analizi (v0.4.0)
+
+Bu belge v0.4.0 için uygulanacak CAdES profillerinin normatif kaynaklarını, doğrulanmış gereksinimlerini ve
+**açık engellerini** kaydeder. Durum sütunları şunlardır:
+
+- **Doğrulandı:** kaynak metin okundu, satır/madde belirtildi.
+- **Bekliyor:** kaynak henüz okunmadı; değer bilinen standarttan geliyor ama uygulamadan önce kaynakta doğrulanmalı.
+- **Engel:** kaynak bulunamadı ya da çelişki var; uygulama yapılmaz.
+
+Hiçbir değer tahmin edilerek tamamlanmamıştır.
+
+## 1. Kaynaklar ve sürümler
+
+| Kaynak | Sürüm | Adres | Durum |
+|---|---|---|---|
+| e-Yazışma Teknik Rehberi | v2.1 (10.06.2024); v2.0 (28.08.2020); v1.3 (26.02.2016) | https://www.resmiyazisma.gov.tr/media/dosya/eyazisma/dokumanlar/e-yazismateknikrehberi2-1.pdf (v2.0: `e-Yazisma_TeknikRehberiv2_0.pdf`, v1.3: `e-Yazisma_Teknik_Rehberi_v1-3.pdf`, aynı klasörde) | **Bekliyor:** adresler site dizininden alındı, PDF'ler henüz okunmadı |
+| Elektronik İmza Kullanım Profilleri Rehberi (P1–P4) | Sürüm 1.0, 1 Ekim 2011 | https://kamusm.bilgem.tubitak.gov.tr/dosyalar/mevzuat/kurul_kararlari/elektronik-imza-kullanim-profilleri-rehberi.pdf | **Doğrulandı** (metne çevrilip okundu) |
+| P2, P3, P4 imza politikaları (rehber PDF'inin içinde) | Sürüm 1.0, geçerlilik başlangıcı 02.07.2012 (Kurul Kararı 2012/DK-15/299) | aynı PDF; resmî kopya: `http://www.eimza.gov.tr/EimzaPolitikalari/216792161015070331.pdf` (P4) | OID **doğrulandı**, özet değeri **engel** (bkz. 4) |
+| ETSI TS 101 733 V1.8.1 (CAdES) | V1.8.1 | https://www.etsi.org/standards | **Bekliyor:** politika bu sürümü adıyla gösteriyor; metin henüz okunmadı |
+| ETSI EN 319 122-1 / -2 | güncel | https://www.etsi.org/standards | **Bekliyor** |
+| RFC 5652 (CMS), RFC 5035 (ESSCertIDv2), RFC 3161 / 5816 (TSP), RFC 5280 (PKIX/CRL), RFC 6960 (OCSP), RFC 5126 (CAdES, tarihsel) | — | https://www.rfc-editor.org/ | **Bekliyor** |
+
+## 2. P4 profili: doğrulanmış gereksinimler
+
+Kaynak: Profiller Rehberi, Tablo 1 ve §8.4; P4 politikası §4.1.2, §4.2.1.2–§4.2.1.5, §4.2.3.2, §4.2.4.
+
+- **P4 = "ES-XL", ÇİSDuP kontrollü, kesinleşme süresi uygulanmaz.** Rehberdeki dipnot ES-XL'i "CAdES-XL" ile eşler.
+- **Politika OID'i:** `2.16.792.1.61.0.1.5070.3.3.1` (Politika-3, SürümNo-1). P2: `...3.1.1`, P3: `...3.2.1`.
+- **İmzalı nitelikler (zorunlu):** contentType, messageDigest, signingCertificateV2, signingTime, sigPolicyId.
+- **İmzasız nitelikler (zorunlu):** signatureTimeStampToken, certificateRefs, revocationRefs, certValues, revocationValues.
+  `escTimeStamp` / `certCRLTimestamp` P4 listesinde **yok**. Yani P4, CAdES-X Long **Type 1** biçiminde zaman damgası
+  istemeyen XL'dir; X Type 1/2 zaman damgalı varyantlar P4 için gerekli değildir.
+- **Sertifika:** imzacının sertifikası SignedData `certificates` alanında bulunmalı; ara sertifikaların bulunması zorunlu değil.
+- **İptal:** imza sertifikası için ÇİSDuP (OCSP) zorunlu; zincirdeki ESHS sertifikaları için SİL ya da ÇİSDuP.
+- **Zaman damgası:** signingTime'dan en geç 2 saat sonra alınmalı. Doğrulama sırasında sertifika geçerliliği damga
+  zamanına göre değerlendirilir; damga anında süresi dolmuş ya da iptalli sertifika imzayı geçersiz kılar.
+- **Ayrık/bitişik:** politika ikisine de izin verir. EYP için tümleşik zorunluluğu rehberden (§1, Teknik Rehber) doğrulanacak.
+- Doğrulayan taraf eksik imzasız nitelikleri tamamlamak zorundadır (§4.2.2.1). Bu, profil yükseltmenin standartla örtüşen yönüdür.
+
+## 3. Nitelik OID'leri
+
+Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/RFC kaynağından doğrulanacak.
+
+| Nitelik | OID | Durum |
+|---|---|---|
+| contentType | 1.2.840.113549.1.9.3 | Doğrulandı |
+| messageDigest | 1.2.840.113549.1.9.4 | Doğrulandı |
+| signingTime | 1.2.840.113549.1.9.5 | Doğrulandı |
+| sigPolicyId (signaturePolicyIdentifier) | 1.2.840.113549.1.9.16.2.15 | Doğrulandı |
+| signingCertificateV2 | 1.2.840.113549.1.9.16.2.47 | Doğrulandı |
+| signatureTimeStampToken | 1.2.840.113549.1.9.16.2.14 | Doğrulandı (kodda var) |
+| certificateRefs | 1.2.840.113549.1.9.16.2.21 | Doğrulandı |
+| revocationRefs | 1.2.840.113549.1.9.16.2.22 | Doğrulandı |
+| certValues | 1.2.840.113549.1.9.16.2.23 | Doğrulandı |
+| revocationValues | 1.2.840.113549.1.9.16.2.24 | Doğrulandı |
+| escTimeStamp (X Type 1) | 1.2.840.113549.1.9.16.2.25 | Bekliyor |
+| certCRLTimestamp (X Type 2) | 1.2.840.113549.1.9.16.2.26 | Bekliyor |
+| archiveTimeStampV2 | 1.2.840.113549.1.9.16.2.48 | Bekliyor |
+| archiveTimeStampV3 (ETSI) | 0.4.0.1733.2.4 | Bekliyor |
+
+## 4. Engeller (uygulamayı durduran eksikler)
+
+1. **Politika özet değeri yok.** EPES için `SignaturePolicyId.sigPolicyHash` gerekir. Rehber PDF'i özeti içermiyor; değer
+   `CMS_216792161015070331.xml` ya da `PDF_SHA256_216792161015070331.hash` dosyalarında (eimza.gov.tr). Bu dosyalar henüz
+   alınmadı. Özet uydurulmayacak; alınana kadar P4 EPES üretimi kapalı, politika özeti çağıranın verdiği ve doğrulanan
+   bir değer olarak tasarlanacak.
+2. **Teknik Rehber v2.1 okunmadı.** EYP imzası ve mührü için hangi profilin ve politikanın zorunlu olduğu orada yazıyor.
+3. **Profil adı çelişkisi.** README imza için "P4, CAdES-X Long" diyor. resmiyazisma.gov.tr "Hakkında" sayfası ise
+   "P3 tipi (CAdES-X Long)" yazıyor. Profiller Rehberi'ne göre P3 de ES-XL, ama kesinleşme süresi bekler ve OID'i
+   farklı. Hangisinin doğru olduğu Teknik Rehber v2.1 ile netleşmeden `Surum` bazlı profil seçimi kodlanmayacak.
+4. **Elektronik mühür (CAdES-A) politikası bilinmiyor.** README mühür için "P4, CAdES-A" diyor. Profiller Rehberi'nde
+   CAdES-A tanımı yok; arşiv zaman damgası varyantı (V2/V3) ve politikası kaynakta bulunmadı.
+5. **ETSI TS 101 733 V1.8.1 ve EN 319 122 okunmadı.** X Long ve A için kesin hash girdileri (§6.3.5 ve sonrası) bu
+   metinlerden çıkarılacak; şimdilik uygulanmaz.
+6. **Gerçek EYP örnekleri ve resmî araçlar.** Sitede Java ve .NET API'leri (v2.1) ile test platformu
+   (https://testeyazisma.tccb.gov.tr/) var. Karşılıklı doğrulama için kullanılacak; çalışma zamanı bağımlılığı değil.
+   Erişim yoksa bu bir yayın engeli olarak kalır.
+
+## 5. Mevcut kod incelemesi (v0.3.1)
+
+`Der` ve `Cades` aşağıdaki sınırlarla çalışıyor; WP1 öncesinde ele alınacak:
+
+| Bulgu | Yer | Etki |
+|---|---|---|
+| `Der::kume()` kopyaları siler (`array_unique`) ve düz bayt sıralaması yapar. DER "SET OF" sıralaması kısa öğeyi sıfırla doldurarak karşılaştırır; öğelerden biri diğerinin öneki ise sıra farklı çıkabilir. | `src/Cades/Der.php:135` | signedAttrs'ta yanlış kodlama ve bozuk imza. İmzalı nitelikler için ayrı, kopyayı silmeyen ve doğru sıralayan bir kodlayıcı gerekir. |
+| `Der::oge()` en kısa uzunluk biçimini zorlamıyor (ör. `81 05`). | `src/Cades/Der.php:167` | Okuma toleransı; sıkı doğrulama modunda reddedilmeli. |
+| Uzunluk üst sınırı yok (4 bayt, ~4 GB); iç içe derinlik sınırı yok. | `src/Cades/Der.php:170` | Kaynak sınırı; kötü niyetli girdide bellek tüketimi. |
+| `Cades::ac()` `OPENSSL_CMS_NOVERIFY` ile doğruluyor; imzacının sertifikasıyla signingCertificateV2 eşleşmesine bakmıyor. | `src/Cades/Cades.php:61` | "Matematik doğru" ile "profil uygun" ayrımı; sıkı API'de ayrıca denetlenecek. |
+| `Cades::imzacilar()` yalnız içerik eşleşmesine bakıyor; içerik `!==` ile karşılaştırılıyor. | `src/Cades/Cades.php:37` | Ayrık imza desteklenmiyor (tümleşik EYP için yeterli). |
+| `zamanDamgasiEkle()` imza değeri üzerinden damga alıyor; damga token'ını (imprint, nonce, TSA sertifikası, EKU) doğrulamıyor. | `src/Cades/Cades.php:124` | WP3 T profili tespitinde doğrulama eklenecek. |
+| Denetim yalnız yaprak sertifikayı iptal kontrolüne sokuyor; delta ve dolaylı CRL yok. | `src/Denetim/` | README'de belgelenmiş; WP4. |
+
+## 6. Uygulama sırası (bu analize göre)
+
+1. **WP1/WP2'ye başlanabilir:** BES üretimi, signedAttrs (contentType, messageDigest, signingCertificateV2, signingTime),
+   RSA PKCS#1 v1.5 / RSA-PSS / ECDSA, harici imzalama. Hiçbiri engelli maddeye bağlı değil.
+2. **EPES (sigPolicyId):** politika özeti gelene kadar yalnız çağıranın verdiği, doğrulanmış özetle çalışır.
+3. **T ve X Long (Type 1):** nitelik OID'leri doğrulandı; kesin hash girdileri ETSI TS 101 733 V1.8.1 okunduktan sonra.
+4. **A:** engel 4 ve 5 çözülene kadar yapılmaz; desteklenmeyen olarak belgelenir.
+
+Test karşılığı (planlanan): her nitelik için bağımsız doğrulayıcıda (OpenSSL CMS, EU DSS) pozitif/negatif test;
+politika OID'i için `tests/Unit/` altında sabit-değer testi.
