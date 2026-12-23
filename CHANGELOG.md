@@ -3,7 +3,8 @@
 ## [Yayımlanmadı]
 
 ### Değişti
-- Geliştirme bağımlılığı: PHPUnit 13 desteği eklendi (`^11.0 || ^12.0 || ^13.0`); PHP 8.2 ve 8.3 için 11/12 sürümleri kullanılmaya devam eder.
+- **Kırıcı:** en düşük PHP sürümü 8.2'den 8.4'e çıktı (`php: ^8.4`). CI yalnız PHP 8.4'te çalışır.
+- Geliştirme bağımlılığı PHPUnit `^13.0` oldu.
 
 ## [0.5.1] - 2026-12-23
 

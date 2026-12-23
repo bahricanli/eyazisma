@@ -22,14 +22,14 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "ext-dom": "*",
         "ext-libxml": "*",
         "ext-zlib": "*"
     },
     "require-dev": {
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
-        "phpunit/phpunit": "^11.0 || ^12.0 || ^13.0"
+        "phpunit/phpunit": "^13.0"
     },
     "suggest": {
         "ext-openssl": "İmza, sertifika ve zaman damgası denetimi ile Kamu SM kimlik başlığı için",
