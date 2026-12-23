@@ -252,3 +252,14 @@ Uygulanan (RFC 5280 alt kümesi, `SertifikaDenetleyici`):
 HTTP istemcisi (`AkisHttpIstemci`): yalnız http/https, kullanıcı bilgisi yok, ad çözülüp genel olmayan adresler (loopback, özel, bağlantı-yerel/metadata, CGNAT, IPv4-eşlenmiş/6to4/NAT64 gömülü adresler) reddedilir, bağlantı çözülen adrese kurulur (DNS yeniden bağlama), yönlendirmeler elle ve her adımda yeniden denetlenerek en çok 3 kez izlenir, https'ten http'ye düşülmez, yanıt boyutu (5 MiB) ve süre sınırlıdır. Özel ağdaki bir TSA/OCSP için `ozelAdreslereIzin: true` bilinçli verilmelidir.
 
 Henüz yok: kendi denetim çıktısı olarak OCSP/CRL kanıtlarının CAdES-C/XL niteliği olarak yazılması (WP3 üretim); nameConstraints/policy işleme; zaman damgası sunucusu sertifikasının profil denetleyicisinden `SertifikaDenetleyici`ye bağlanması (şimdilik bulgu olarak "değerlendirilmedi" denir).
+
+## 10. WP5: EYP entegrasyonu
+
+- `Paket::paketOzeti()` imzalanır (EYP dosyasının tamamı değil); `Paket::nihaiOzet()` mühürlenir. Mevcut `Imzalayici` sözleşmesi değişmedi; `CadesImzalayici` yeni CAdES üreticisini ona bağlar ve isteğe bağlı `ZamanDamgasiSaglayici` ile CAdES-T'ye yükseltir. X Long ve A üretimi yoktur; eksik profil `profilDenetle()` ile açıkça raporlanır.
+- Denetim üç ayrı katmandır:
+  1. `Paket::dogrula()`: YAPISAL (yapı, ilişkiler, üstveri, özet değerleri). Başarı imzanın geçerli olduğu anlamına gelmez.
+  2. `Paket::profilDenetle()`: SIKI MOD, yalnız EYP 2.x. İmzalanan içerik bayt bayt Paket/Nihai Özet mi, P4 politikası, SHA-2, signingCertificateV2, signingTime, imza en az X Long, mühür A. EYP 1.x'te uygulanmaz.
+  3. `Paket::imzalariDenetle(SertifikaDenetleyici)`: zincir, iptal, zaman damgası sunucusu (§9).
+- Laravel: mevcut config anahtarları aynen duruyor; `eyazisma.denetim` bölümü ve `EYazismaManager::sertifikaDenetleyici()` eklendi.
+- İki gerçek EYP 2.x örneği sıkı modu hatasız geçer (`EYP_ORNEK_DOSYASI` ile opt-in test).
+- EYP 1.x örneği (BelgeImza.xml'li) gözlemi: `ImzaCades.imz` yalnız CAdES-BES (politika, zaman damgası yok); üst yazı PDF'i ayrıca PDF içinde (adbe.pkcs7.detached) imzalı olabilir. Bu PDF imzası kütüphanenin kapsamı dışındadır (PDF'i imzalamaz, doğrulamaz).

@@ -2,6 +2,10 @@
 
 namespace BahriCanli\EYazisma\Laravel;
 
+use BahriCanli\EYazisma\Ag\AkisHttpIstemci;
+use BahriCanli\EYazisma\Contracts\HttpIstemci;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetimPolitikasi;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
 use BahriCanli\EYazisma\Enums\OzetAlgoritmasi;
 use BahriCanli\EYazisma\Exceptions\EYazismaException;
 use BahriCanli\EYazisma\Model\IletisimBilgisi;
@@ -48,6 +52,32 @@ final class EYazismaManager
         }
 
         return $olusturucu;
+    }
+
+    /**
+     * `eyazisma.denetim` ayarlarıyla sertifika denetleyicisi. Güvenilir kök dizini tanımlı değilse
+     * kök listesi boştur ve hiçbir zincir güvenilir sayılmaz.
+     */
+    public function sertifikaDenetleyici(?HttpIstemci $istemci = null): SertifikaDenetleyici
+    {
+        $ayar = $this->config['denetim'] ?? [];
+        $http = $ayar['http'] ?? [];
+        $istemci ??= new AkisHttpIstemci(
+            (int) ($http['zaman_asimi'] ?? 15),
+            (int) ($http['azami_boyut'] ?? 5_242_880),
+            filter_var($http['ozel_adreslere_izin'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        );
+        $politika = new SertifikaDenetimPolitikasi(
+            araIptalZorunlu: filter_var($ayar['ara_iptal_zorunlu'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            zayifImzaIzinli: filter_var($ayar['zayif_imza_izinli'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        );
+        $dizin = (string) ($ayar['guvenilir_koker_dizini'] ?? '');
+
+        if ($dizin === '') {
+            return new SertifikaDenetleyici([], $istemci, $politika);
+        }
+
+        return SertifikaDenetleyici::dizinden($dizin, $istemci, $politika);
     }
 
     public function ac(string $yol): Paket

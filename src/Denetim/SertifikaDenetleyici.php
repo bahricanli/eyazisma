@@ -71,7 +71,7 @@ final class SertifikaDenetleyici
     /**
      * PEM dosyalarının bulunduğu dizinden (".pem", ".crt", ".cer"; DER de olur) kökleri okur.
      */
-    public static function dizinden(string $dizin, ?HttpIstemci $istemci = null): self
+    public static function dizinden(string $dizin, ?HttpIstemci $istemci = null, ?SertifikaDenetimPolitikasi $politika = null): self
     {
         $kokler = [];
 
@@ -85,7 +85,7 @@ final class SertifikaDenetleyici
             }
         }
 
-        return new self($kokler, $istemci);
+        return new self($kokler, $istemci, $politika);
     }
 
     public function kokSayisi(): int

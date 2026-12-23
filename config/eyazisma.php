@@ -76,4 +76,29 @@ return [
 
     'ozet_algoritmalari' => ['sha256', 'sha512'],
 
+    /*
+    |--------------------------------------------------------------------------
+    | İmza ve sertifika denetimi (v0.4.0)
+    |--------------------------------------------------------------------------
+    |
+    | EYazisma::sertifikaDenetleyici() bu değerlerle kurulur. Güvenilir kökler uygulamanın
+    | verdiği dizindeki PEM/CRT/CER dosyalarıdır; kütüphane kök sertifika taşımaz.
+    | Mevcut anahtarlar değişmedi; bu bölüm eklenmiştir.
+    |
+    */
+
+    'denetim' => [
+        'guvenilir_koker_dizini' => env('EYAZISMA_KOK_DIZINI'),
+        // Ara sertifikaların da OCSP/CRL ile iptal denetimi (kapatılırsa sonuç yine "belirsiz" olabilir).
+        'ara_iptal_zorunlu' => env('EYAZISMA_ARA_IPTAL_ZORUNLU', true),
+        // MD5/SHA-1 imzalı sertifika, OCSP ve CRL'e izin verir; yalnız eski belgeler için.
+        'zayif_imza_izinli' => env('EYAZISMA_ZAYIF_IMZA_IZINLI', false),
+        'http' => [
+            'zaman_asimi' => env('EYAZISMA_HTTP_ZAMAN_ASIMI', 15),
+            'azami_boyut' => env('EYAZISMA_HTTP_AZAMI_BOYUT', 5242880),
+            // Yerel/özel ağ adreslerine (kurum içi OCSP/TSA) bağlanmaya izin verir. Varsayılan kapalı (SSRF koruması).
+            'ozel_adreslere_izin' => env('EYAZISMA_HTTP_OZEL_ADRESLERE_IZIN', false),
+        ],
+    ],
+
 ];
