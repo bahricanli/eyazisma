@@ -2,6 +2,13 @@
 
 ## [Yayımlanmadı]
 
+### Eklendi
+- CAdES-C + X Long üretimi (`CadesProfilYukseltici::xUzunYukselt`, `CadesImzalayici` `uzunDonem`): imzacı ve zincirdeki her ara sertifika için OCSP/CRL canlı toplanır, `certificateRefs`, `revocationRefs`, `certValues`, `revocationValues` eklenir; imzalı nitelikler ve imza değeri bayt düzeyinde korunur. İptal edilmiş, zinciri doğrulanamamış, ara iptali denetlenmemiş ya da damgadan eski kanıt reddedilir. Çıktı `CadesProfilDenetleyici` ve OpenSSL ile doğrulanır; kodlama gerçek EYP X Long örnekleriyle aynı biçimdedir.
+
+### Bilinen sınırlar
+- CAdES-A üretilmez; ATSv3/ATSHashIndex desteklenmez.
+- X Long üretimi iptal kanıtını damgadan eski saymaz; `eskiKanitaIzin: true` ile gevşetilir (kütüphanenin temkinli tercihi, standart maddesi değil).
+
 ## [0.4.0] - 2026-12-23
 
 ### Eklendi
@@ -9,7 +16,6 @@
 - Harici (iki aşamalı) imzalama: `HariciImzalayici`, değişmez `CadesHazirlik`, ham veri ya da önceden özetlenmiş girdi, imza değeri eklenmeden doğrulanır, sürümlü ve HMAC'li serileştirme (özel anahtar/PIN içermez). Mobil imza operatör kodu yoktur; yalnız hazırlık.
 - `CadesImzalayici`: yeni üreticiyi mevcut `Imzalayici` sözleşmesine bağlar, isteğe bağlı CAdES-T yükseltmesi.
 - Profil tespiti (`CadesProfilDenetleyici`): imzacı başına BES, EPES, T, C, X Long ve A (ATSv2); yalnız kanıtla doğrulananı `dogrulandi` raporlar. ATSv2 özet girdisi gerçek EYP mühürleriyle doğrulandı.
-- CAdES-C + X Long üretimi (`CadesProfilYukseltici::xUzunYukselt`, `CadesImzalayici` `uzunDonem`): imzacı ve zincirdeki her ara sertifika için OCSP/CRL canlı toplanır, `certificateRefs`, `revocationRefs`, `certValues`, `revocationValues` eklenir; imzalı nitelikler ve imza değeri bayt düzeyinde korunur. İptal edilmiş, zinciri doğrulanamamış, ara iptali denetlenmemiş ya da damgadan eski kanıt reddedilir. Çıktı `CadesProfilDenetleyici` ve OpenSSL ile doğrulanır; kodlama gerçek EYP X Long örnekleriyle aynı biçimdedir.
 - Profil yükseltme (`CadesProfilYukseltici::tyeYukselt`): BES/EPES'ten T'ye; imzalı nitelikler ve imza değeri bayt düzeyinde korunur, geçersiz imza reddedilir, tekrar çağrı damga harcamaz.
 - Sertifika yolu denetimi: basicConstraints/pathLen, keyUsage, EKU, kritik uzantılar, zayıf imza algoritması, ara sertifika iptali; `SertifikaDenetimi::sonuc()` (`gecerli`/`gecersiz`/`belirsiz`), `SertifikaDenetimPolitikasi`, `SertifikaAmaci`.
 - `Paket::profilDenetle()` (EYP 2.x sıkı mod) ve `Paket::imzalariDenetle()`.
@@ -25,7 +31,7 @@
 - CI: `openssl` eklentisi eklendi; workflow izinleri salt okunur, action'lar commit SHA'sına sabitlendi; Dependabot, OpenSSF Scorecard ve CodeQL (yalnız `actions`) eklendi.
 
 ### Bilinen sınırlar
-- CAdES-A üretilmez; ATSv3/ATSHashIndex desteklenmez.
+- CAdES-C, X Long ve A üretilmez; ATSv3/ATSHashIndex desteklenmez.
 - Bağımsız doğrulayıcılarla (EU DSS, Kamu SM, resmî EYP araçları) çapraz doğrulama yapılmadı; yalnız iki gerçek EYP 2.x paketiyle ve OpenSSL ile sınandı. Yayın öncesi açık iş.
 - P4 politika özeti resmî kaynaktan doğrulanmadı; kütüphane gömmez.
 - Delta/dolaylı CRL, nameConstraints ve politika işleme yok.
