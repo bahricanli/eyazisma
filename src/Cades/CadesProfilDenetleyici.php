@@ -65,20 +65,24 @@ final class CadesProfilDenetleyici
             }
         }
 
+        $sd = self::imzaliVeriParcalari($cades);
+
         return array_map(
-            fn (string $imzaci) => self::imzaciyiIncele($imzaci, $tumSertifikalar, $ayrik, $imzaGecerli),
+            fn (string $imzaci) => self::imzaciyiIncele($imzaci, $tumSertifikalar, $ayrik, $imzaGecerli, $sd),
             $parca['imzacilar'],
         );
     }
 
     /**
      * @param  list<string>  $tumSertifikalar
+     * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
      */
-    private static function imzaciyiIncele(string $imzaci, array $tumSertifikalar, bool $ayrik, ?bool $imzaGecerli): ImzaciProfili
+    private static function imzaciyiIncele(string $imzaci, array $tumSertifikalar, bool $ayrik, ?bool $imzaGecerli, array $sd): ImzaciProfili
     {
         $alanlar = Der::ogeler(Der::tek($imzaci)['icerik']);
         $imzali = [];
         $imzasiz = [];
+        $imzasizHam = [];
         $imzaDegeri = null;
 
         foreach (array_slice($alanlar, 3) as $alan) {
@@ -86,6 +90,10 @@ final class CadesProfilDenetleyici
                 $imzali = self::nitelikler($alan['icerik']);
             } elseif ($alan['etiket'] === 0xA1) {
                 $imzasiz = self::nitelikler($alan['icerik']);
+
+                foreach (Der::ogeler($alan['icerik']) as $nitelik) {
+                    $imzasizHam[] = [Der::oidCoz(Der::ogeler($nitelik['icerik'])[0]['ham']), $nitelik['ham']];
+                }
             } elseif ($alan['etiket'] === 0x04) {
                 $imzaDegeri = $alan['icerik'];
             }
@@ -178,11 +186,19 @@ final class CadesProfilDenetleyici
             $bulgu[] = 'certValues ve revocationValues birlikte bulunmalı.';
         }
 
-        // A
-        foreach ([self::OID_ARSIV_V2 => 'ATSv2', self::OID_ARSIV_V3 => 'ATSv3'] as $oid => $ad) {
-            if (isset($imzasiz[$oid])) {
+        // A: ATSv2 gerçek bir EYP mührüyle sınanan kurala göre doğrulanır (self::arsivV2). ATSv3 doğrulanmaz.
+        if (isset($imzasiz[self::OID_ARSIV_V3])) {
+            $durum['a'] = 'mevcut';
+            $bulgu[] = 'Arşiv zaman damgası (ATSv3) var; doğrulaması uygulanmadı (belirsiz).';
+        }
+
+        if (isset($imzasiz[self::OID_ARSIV_V2])) {
+            [$durum['a'], $not] = self::arsivV2($alanlar, $imzasizHam, $sd);
+            $bulgu = [...$bulgu, ...$not];
+
+            if ($durum['a'] === 'dogrulandi' && $durum['x-uzun'] !== 'dogrulandi') {
                 $durum['a'] = 'mevcut';
-                $bulgu[] = "Arşiv zaman damgası ({$ad}) var; doğrulaması henüz uygulanmadı (belirsiz).";
+                $bulgu[] = 'ATSv2 öncesinde doğrulanmış X Long verisi (certValues/revocationValues) yok.';
             }
         }
 
@@ -418,5 +434,96 @@ final class CadesProfilDenetleyici
         }
 
         return [$eksikSertifika > 0 ? 'mevcut' : 'dogrulandi', $bulgu];
+    }
+
+    /**
+     * SignedData'nın saklanan hâliyle ham parçaları (ATSv2 özet girdisi için yeniden kodlanmamalı).
+     *
+     * @return array{encap: string, sertifikalar: string, iptaller: string}
+     */
+    private static function imzaliVeriParcalari(string $cades): array
+    {
+        $icerikBilgisi = Der::ogeler(Der::tek($cades)['icerik']);
+        $alanlar = Der::ogeler(Der::tek($icerikBilgisi[1]['icerik'])['icerik']);
+        $sonuc = ['encap' => $alanlar[2]['ham'], 'sertifikalar' => '', 'iptaller' => ''];
+
+        foreach ($alanlar as $alan) {
+            if ($alan['etiket'] === 0xA0) {
+                $sonuc['sertifikalar'] = $alan['ham'];
+            } elseif ($alan['etiket'] === 0xA1) {
+                $sonuc['iptaller'] = $alan['ham'];
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * ATSv2 (id-aa-ets-archiveTimestampV2) doğrulaması. Özet girdisi (TS 101 733 §6.4.1; gerçek bir EYP
+     * mührü üzerinde doğrulanmış okuma, docs/cades-standards.md §8):
+     *   encapContentInfo (TLV) ‖ certificates [0] (TLV, saklandığı gibi) ‖ crls [1] (varsa) ‖
+     *   SignerInfo alanları sırayla (dış SEQUENCE başlığı YOK; imza değeri dahil) ‖
+     *   bu damgadan ÖNCEKİ imzasız niteliklerle yeniden kodlanmış [1] (etiket 0xA1).
+     * Eşleşmeme `gecersiz` değil `mevcut` döner: tek gerçek örnekle doğrulanmış bir okuma olduğundan.
+     *
+     * @param  list<array{etiket: int, ham: string, icerik: string}>  $alanlar  SignerInfo alanları
+     * @param  list<array{0: string, 1: string}>  $imzasizHam  [oid, ham nitelik] sırayla
+     * @param  array{encap: string, sertifikalar: string, iptaller: string}  $sd
+     * @return array{0: string, 1: list<string>}
+     */
+    private static function arsivV2(array $alanlar, array $imzasizHam, array $sd): array
+    {
+        $govde = '';
+
+        foreach ($alanlar as $alan) {
+            if ($alan['etiket'] !== 0xA1) {
+                $govde .= $alan['ham'];
+            }
+        }
+
+        $sabit = $sd['encap'].$sd['sertifikalar'].$sd['iptaller'].$govde;
+        $onceki = [];
+        $sonZaman = null;
+        $not = [];
+
+        foreach ($imzasizHam as [$oid, $ham]) {
+            if ($oid !== self::OID_ARSIV_V2) {
+                $onceki[] = $ham;
+
+                continue;
+            }
+
+            try {
+                $nitelik = Der::ogeler(Der::tek($ham)['icerik']);
+                $deger = Der::ogeler($nitelik[1]['icerik'] ?? '')[0]['ham'] ?? throw new EYazismaException('Arşiv damgası niteliği boş.');
+                $bilgi = DamgaBilgisi::coz($deger);
+            } catch (EYazismaException $e) {
+                return ['gecersiz', [...$not, 'Arşiv zaman damgası okunamadı ya da imzası bozuk: '.$e->getMessage()]];
+            }
+
+            if (! in_array($bilgi->algoritma, ['sha256', 'sha384', 'sha512'], true)) {
+                return ['mevcut', [...$not, "Arşiv damgası desteklenmeyen özet kullanıyor: {$bilgi->algoritma}."]];
+            }
+
+            $girdi = $sabit.Der::kodla(0xA1, implode('', $onceki));
+
+            if (! hash_equals(hash($bilgi->algoritma, $girdi, true), $bilgi->ozet)) {
+                return ['mevcut', [...$not, 'ATSv2 özeti beklenen girdiyle eşleşmedi (yorum farkı olabilir): belirsiz.']];
+            }
+
+            if ($sonZaman !== null && $bilgi->zaman < $sonZaman) {
+                return ['gecersiz', [...$not, 'Arşiv damgaları zaman sırasında değil.']];
+            }
+
+            if ($bilgi->sunucu === null || ! str_contains((string) (openssl_x509_parse($bilgi->sunucu->pem)['extensions']['extendedKeyUsage'] ?? ''), 'Time Stamping')) {
+                return ['mevcut', [...$not, 'Arşiv damgasında damga sunucusu sertifikası ya da timeStamping EKU yok.']];
+            }
+
+            $sonZaman = $bilgi->zaman;
+            $onceki[] = $ham;
+            $not = ['Arşiv damgası sunucu sertifikasının zincir güveni ve iptali değerlendirilmedi.'];
+        }
+
+        return ['dogrulandi', $not];
     }
 }

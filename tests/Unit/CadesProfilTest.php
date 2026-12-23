@@ -199,7 +199,7 @@ class CadesProfilTest extends TestCase
         CadesProfilYukseltici::tyeYukselt($this->imza(), $sahteTsa);
     }
 
-    public function test_archive_timestamp_attribute_is_reported_present_but_never_verified(): void
+    public function test_malformed_archive_timestamp_never_reaches_a(): void
     {
         $t = CadesProfilYukseltici::tyeYukselt($this->imza(), $this->tsa());
         $parca = Cades::yapisi($t);
@@ -210,8 +210,106 @@ class CadesProfilTest extends TestCase
 
         [$profil] = CadesProfilDenetleyici::incele(Cades::kur($parca));
 
-        $this->assertSame('mevcut', $profil->durum(CadesProfili::A));
+        $this->assertNotSame('dogrulandi', $profil->durum(CadesProfili::A));
         $this->assertNotSame(CadesProfili::A, $profil->ulasilan());
+    }
+
+    /**
+     * ATSv2 niteliğini gerçek bir EYP mührüyle doğrulanan kurala göre ekler (bkz. CadesProfilDenetleyici::arsivV2).
+     */
+    private function arsivEkle(string $cades, ZamanDamgasiSaglayici $tsa, bool $bozGirdi = false): string
+    {
+        $icerikBilgisi = Der::ogeler(Der::tek($cades)['icerik']);
+        $sd = Der::ogeler(Der::tek($icerikBilgisi[1]['icerik'])['icerik']);
+        $encap = $sd[2]['ham'];
+        $sertifikalar = '';
+
+        foreach ($sd as $alan) {
+            if ($alan['etiket'] === 0xA0) {
+                $sertifikalar = $alan['ham'];
+            }
+        }
+
+        $imzaciKumesi = end($sd);
+        $alanlar = Der::ogeler(Der::ogeler($imzaciKumesi['icerik'])[0]['icerik']);
+        $imzasiz = array_column(Der::ogeler(array_pop($alanlar)['icerik']), 'ham');
+        $girdi = $encap.$sertifikalar.implode('', array_column($alanlar, 'ham')).Der::kodla(0xA1, implode('', $imzasiz));
+
+        if ($bozGirdi) {
+            $girdi .= 'x';
+        }
+
+        $damga = $tsa->damga(hash('sha256', $girdi, true));
+        $imzasiz[] = Der::dizi(Der::oid(CadesProfilDenetleyici::OID_ARSIV_V2), Der::kodla(0x31, $damga));
+        $parca = Cades::yapisi($cades);
+        $parca['imzacilar'][0] = Der::dizi(...[...array_column($alanlar, 'ham'), Der::kodla(0xA1, implode('', $imzasiz))]);
+
+        return Cades::kur($parca);
+    }
+
+    public function test_atsv2_over_x_long_reaches_a(): void
+    {
+        $tsa = $this->tsa();
+        $xl = $this->xUzun(CadesProfilYukseltici::tyeYukselt($this->imza(), $tsa));
+
+        [$profil] = CadesProfilDenetleyici::incele($this->arsivEkle($xl, $tsa));
+
+        $this->assertSame('dogrulandi', $profil->durum(CadesProfili::A), implode(' ', $profil->bulgular));
+        $this->assertSame(CadesProfili::A, $profil->ulasilan());
+    }
+
+    public function test_atsv2_with_a_wrong_hash_input_is_not_trusted(): void
+    {
+        $tsa = $this->tsa();
+        $xl = $this->xUzun(CadesProfilYukseltici::tyeYukselt($this->imza(), $tsa));
+
+        [$profil] = CadesProfilDenetleyici::incele($this->arsivEkle($xl, $tsa, bozGirdi: true));
+
+        $this->assertSame('mevcut', $profil->durum(CadesProfili::A));
+        $this->assertSame(CadesProfili::XUzun, $profil->ulasilan());
+    }
+
+    public function test_atsv2_without_x_long_data_is_not_a(): void
+    {
+        $tsa = $this->tsa();
+        $t = CadesProfilYukseltici::tyeYukselt($this->imza(), $tsa);
+
+        [$profil] = CadesProfilDenetleyici::incele($this->arsivEkle($t, $tsa));
+
+        $this->assertNotSame('dogrulandi', $profil->durum(CadesProfili::A));
+        $this->assertSame(CadesProfili::T, $profil->ulasilan());
+    }
+
+    public function test_tampering_after_the_archive_timestamp_breaks_it(): void
+    {
+        $tsa = $this->tsa();
+        $xl = $this->arsivEkle($this->xUzun(CadesProfilYukseltici::tyeYukselt($this->imza(), $tsa)), $tsa);
+        $parca = Cades::yapisi($xl);
+        // ATS'den önceki bir niteliği (imza zaman damgası değil, sertifika başvurusu) değiştirerek özeti boz.
+        $alanlar = Der::ogeler(Der::tek($parca['imzacilar'][0])['icerik']);
+        $imzasiz = array_column(Der::ogeler(array_pop($alanlar)['icerik']), 'ham');
+        $imzasiz[1][strlen($imzasiz[1]) - 3] = $imzasiz[1][strlen($imzasiz[1]) - 3] ^ "\x01";
+        $parca['imzacilar'][0] = Der::dizi(...[...array_column($alanlar, 'ham'), Der::kodla(0xA1, implode('', $imzasiz))]);
+
+        [$profil] = CadesProfilDenetleyici::incele(Cades::kur($parca));
+
+        $this->assertNotSame('dogrulandi', $profil->durum(CadesProfili::A));
+        $this->assertNotSame(CadesProfili::A, $profil->ulasilan());
+    }
+
+    public function test_real_eyp_sample_is_detected_when_available(): void
+    {
+        $dizin = getenv('EYP_ORNEK_DIZINI');
+
+        if ($dizin === false || ! is_file($dizin.'/Muhur/MuhurCades.imz')) {
+            $this->markTestSkipped('EYP_ORNEK_DIZINI (açılmış bir .eyp) verilmedi.');
+        }
+
+        [$imza] = CadesProfilDenetleyici::incele((string) file_get_contents($dizin.'/Imzalar/ImzaCades.imz'));
+        [$muhur] = CadesProfilDenetleyici::incele((string) file_get_contents($dizin.'/Muhur/MuhurCades.imz'));
+
+        $this->assertSame(CadesProfili::XUzun, $imza->ulasilan(), 'P4 imza: X Long (CAdES-XL), X damgası yok.');
+        $this->assertSame(CadesProfili::A, $muhur->ulasilan(), 'Mühür: CAdES-A (ATSv2).');
     }
 
     /**

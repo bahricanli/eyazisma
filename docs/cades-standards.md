@@ -143,6 +143,8 @@ Politikanın kendi Tablo 1/2'sinde doğrulananlar işaretlidir; diğerleri ETSI/
 
 ## 4. Engeller (uygulamayı durduran eksikler)
 
+> **Güncelleme (§8):** gerçek bir EYP paketi incelendi. Engel 1 (politika özeti) gözlemle, engel 4 (mühür ATSv2/ATSv3) ve engel 8 (örnek yok) ATSv2 için çözüldü; ATSv3 ve resmî doğrulama hâlâ açık.
+
 1. **Politika özet değeri alınamadı.** EPES için `SignaturePolicyId.sigPolicyHash` gerekir. Rehber PDF'i özeti içermiyor;
    değer `CMS_216792161015070331.xml` ya da `PDF_SHA256_216792161015070331.hash` dosyalarındaydı. Bu dosyaların
    yayımlandığı `www.eimza.gov.tr` alan adı artık çözümlenmiyor; `kamusm.bilgem.tubitak.gov.tr` ve `www.btk.gov.tr`
@@ -214,3 +216,18 @@ Kaynak: ETSI TS 101 733 V2.2.1 §6.2–6.3 ve Ek A.1 (X.208 modülü, `EXPLICIT 
 Ayrıştırma kuralları: iç içe `[0]`/`[1]` etiketleri EXPLICIT'tir (RevocationValues ve CrlOcspRef içinde bir SEQUENCE sarar).
 `ImzaciProfili::ulasilan()` zinciri kopan yerde durur: geçersiz T, üstündeki profilleri sağlanmış saymaz.
 Yükseltme imzalı nitelikleri ve imza değerini bayt düzeyinde korur; doğrulanmış T varken damga istemez; üst profil niteliği olup T olmayan yapıyı reddeder.
+
+## 8. Gerçek bir EYP paketinden gözlemler
+
+Kaynak: kullanıcının sağladığı, 2025-01 tarihli bir `.eyp` paketi (kurum EBYS'sinden; paket ve içeriği depoya **eklenmedi**, kişisel veri içerir). Testte `EYP_ORNEK_DIZINI` ortam değişkeniyle açılmış dizin verilirse kullanılır, yoksa test atlanır. Tek örnek olduğundan aşağıdakiler "gözlenmiş" bulgudur, resmî doğrulama değildir.
+
+| Konu | Gözlem |
+|---|---|
+| Paket | `Imzalar/ImzaCades.imz`, `Muhur/MuhurCades.imz`, `PaketOzeti`, `ParafOzeti`, `NihaiOzet`, `NihaiUstveri`, `Ustveri`, `UstYazi`. |
+| İmza profili | İmzalı: contentType, signingTime, messageDigest, sigPolicyId, signingCertificateV2. İmzasız: signatureTimeStampToken, certificateRefs, revocationRefs, certValues, revocationValues. escTimeStamp yok. Yani P4 düz CAdES-XL (§2 ile uyumlu). |
+| Mühür profili | İmzayla aynı nitelikler ve ek olarak **tek `id-aa-ets-archiveTimestampV2` (`1.2.840.113549.1.9.16.2.48`)**. ATSv3 (`0.4.0.1733.2.4`) yok. EYP mührü bu örnekte ATSv2'dir. |
+| Politika | İmza ve mühürde aynı: `2.16.792.1.61.0.1.5070.3.3.1` (P4), özet SHA-256 `ff39bd29463383f69b2052ac47439e06ce7c3b8646e888b6e5ae3e46ba08117a`, qualifier `id-spq-ets-uri` = `http://www.eimza.gov.tr/EimzaPolitikalari/216792161015070321.pdf`. Özet resmî belgeden değil örnekten gözlendi; kütüphane yine de varsayılan olarak gömmez. |
+| ATSv2 özet girdisi | **Doğrulandı** (SHA-256 örnek damga özetiyle birebir): `encapContentInfo` (TLV) ‖ `certificates [0]` (TLV, saklandığı gibi) ‖ `crls` (yoksa boş) ‖ SignerInfo alanları sırayla (version, sid, digestAlgorithm, signedAttrs `[0]`, signatureAlgorithm, signature; **dış SEQUENCE başlığı yok, imza değeri dahil**) ‖ bu damgadan önceki imzasız niteliklerle yeniden kodlanmış `[1]` (etiket `0xA1`). Bu, §2.2'deki "imza değeri kapsanır mı" ve "hangi etiket" sorularını ATSv2 için kapatır. |
+| Doğrulayıcı | `CadesProfilDenetleyici` bu örnekte imzayı `x-uzun`, mührü `a` olarak raporlar; her ikisinde T, C ve X Long kanıtla doğrulanır. |
+
+Hâlâ açık: ATSv3 özet girdisinde `signedAttrs` etiketi; resmî doğrulayıcılarla çapraz doğrulama; TSA ve imzacı zincir güveni; politika özetinin resmî kaynağı.
