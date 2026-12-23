@@ -141,6 +141,64 @@ final class Der
     }
 
     /**
+     * DER "SET OF" öğelerini kodlamalarına göre sıralar; kopyaları silmez. İmzalı nitelikler gibi
+     * imzaya girdi olan kümeler için kullanılır. Tam bir DER öğesi başka bir öğenin öneki
+     * olamayacağından düz bayt sıralaması DER sıralamasıyla aynı sonucu verir.
+     *
+     * @param  list<string>  $hamlar
+     */
+    public static function siraliKume(int $etiket, array $hamlar): string
+    {
+        sort($hamlar, SORT_STRING);
+
+        return self::kodla($etiket, implode('', $hamlar));
+    }
+
+    /**
+     * DER SEQUENCE.
+     */
+    public static function dizi(string ...$parcalar): string
+    {
+        return self::kodla(0x30, implode('', $parcalar));
+    }
+
+    public static function oktet(string $baytlar): string
+    {
+        return self::kodla(0x04, $baytlar);
+    }
+
+    public static function bos(): string
+    {
+        return "\x05\x00";
+    }
+
+    /**
+     * RFC 5280: 2049 dahil UTCTime, sonrası GeneralizedTime.
+     */
+    public static function zamanKodla(\DateTimeInterface $zaman): string
+    {
+        $utc = \DateTimeImmutable::createFromInterface($zaman)->setTimezone(new \DateTimeZone('UTC'));
+
+        return (int) $utc->format('Y') < 2050
+            ? self::kodla(0x17, $utc->format('ymdHis').'Z')
+            : self::kodla(0x18, $utc->format('YmdHis').'Z');
+    }
+
+    /**
+     * Ham ECDSA imzasını (r ‖ s, eşit uzunlukta) CMS'in beklediği DER Ecdsa-Sig-Value yapısına çevirir.
+     */
+    public static function ecdsaHamdanDer(string $rs): string
+    {
+        $uzunluk = strlen($rs);
+
+        if ($uzunluk === 0 || $uzunluk % 2 !== 0) {
+            throw new EYazismaException('Ham ECDSA imzası r ve s için eşit uzunlukta olmalı.');
+        }
+
+        return self::dizi(self::tamsayi(substr($rs, 0, $uzunluk / 2)), self::tamsayi(substr($rs, $uzunluk / 2)));
+    }
+
+    /**
      * @return array{etiket: int, ham: string, icerik: string}
      */
     private static function oge(string $veri, int &$konum): array

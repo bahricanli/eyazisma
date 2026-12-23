@@ -3,6 +3,10 @@
 namespace BahriCanli\EYazisma;
 
 use BahriCanli\EYazisma\Contracts\Imzalayici;
+use BahriCanli\EYazisma\Denetim\ImzaciDenetimi;
+use BahriCanli\EYazisma\Denetim\ImzaDenetleyici;
+use BahriCanli\EYazisma\Denetim\SertifikaDenetleyici;
+use BahriCanli\EYazisma\Dogrulama\ProfilDenetimi;
 use BahriCanli\EYazisma\Dogrulama\Dogrulayici;
 use BahriCanli\EYazisma\Dogrulama\Rapor;
 use BahriCanli\EYazisma\Enums\OzetAlgoritmasi;
@@ -354,11 +358,47 @@ final class Paket
     }
 
     /**
-     * Paketi rehberin kurallar listesine göre denetler. İmzaların kriptografik doğrulaması yapılmaz.
+     * YAPISAL denetim: paketi rehberin kurallar listesine (yapı, ilişkiler, üstveri, özet değerleri) göre denetler.
+     * İmzaların profilini, politikasını, sertifika zincirini ve iptalini denetlemez; `gecerli()` yalnız yapısal uygunluk
+     * demektir, nitelikli elektronik imza ya da hukuki geçerlilik anlamına gelmez. Profil/politika için
+     * `profilDenetle()`, sertifika ve iptal için `imzalariDenetle()` kullanılır.
      */
     public function dogrula(): Rapor
     {
         return (new Dogrulayici)->dogrula($this);
+    }
+
+    /**
+     * SIKI MOD (yalnız EYP 2.x): imza ve mührün imzaladığı içeriği, P4 politikasını ve CAdES profilini
+     * (imza: en az X Long, mühür: A) denetler. Zincir ve iptal bu denetimin dışındadır. EYP 1.x'te uygulanmaz.
+     */
+    public function profilDenetle(): Rapor
+    {
+        return (new ProfilDenetimi)->denetle($this);
+    }
+
+    /**
+     * Sertifika zinciri, iptal ve zaman damgası denetimi: imza ve mührün sertifikalarını verilen
+     * denetleyiciyle sınar. Sonuç imzacı başına `gecerli`/`gecersiz`/`belirsiz` olarak okunur.
+     *
+     * @return array{imza: list<ImzaciDenetimi>, muhur: list<ImzaciDenetimi>}
+     *
+     * @throws GecersizPaketException imza ya da mühür paketteki içeriği imzalamamışsa
+     */
+    public function imzalariDenetle(SertifikaDenetleyici $denetleyici): array
+    {
+        $imzaDenetleyici = new ImzaDenetleyici($denetleyici);
+        $imza = $this->imza();
+        $muhur = $this->muhur();
+
+        try {
+            return [
+                'imza' => $imza === null ? [] : $imzaDenetleyici->denetle($imza, $this->paketOzeti()),
+                'muhur' => $muhur === null || $this->nihaiOzet() === null ? [] : $imzaDenetleyici->denetle($muhur, $this->nihaiOzet()),
+            ];
+        } catch (EYazismaException $hata) {
+            throw new GecersizPaketException($hata->getMessage(), 0, $hata);
+        }
     }
 
     /** Paketin önerilen dosya adı: [BelgeId].eyp (K.66). */

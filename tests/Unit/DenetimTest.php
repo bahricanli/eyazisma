@@ -33,6 +33,7 @@ class DenetimTest extends TestCase
         return new SahteHttpIstemci(array_filter([
             'http://ocsp.test/' => $ocspYok ? null : fn (string $istek) => $pki->ocspYaniti($istek, $iptal),
             'http://crl.test/' => $pki->crl($crlIptal),
+            'http://crlkok.test/' => $pki->crl([], kokAdina: true),
             'http://depo.test/ara.crt' => $pki->ara,
             'http://tsa.test/' => fn (string $istek) => $pki->damgaYaniti($istek),
         ]));

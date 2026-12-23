@@ -22,6 +22,9 @@ final class Cades
     private const SIGNED_DATA = "\x06\x09\x2A\x86\x48\x86\xF7\x0D\x01\x07\x02";
 
     /** id-aa-signatureTimeStampToken */
+    /** id-aa-ets-archiveTimestampV2 (ATSv2); ATSv3 ayrı bir nitelik değil, damga belirtecinin kendisidir. */
+    private const ARSIV_ZAMAN_DAMGASI_V2 = '1.2.840.113549.1.9.16.2.48';
+
     public const ZAMAN_DAMGASI = '1.2.840.113549.1.9.16.2.14';
 
     /**
@@ -102,6 +105,16 @@ final class Cades
         foreach ($parcalar as $parca) {
             if ($parca['icerik'] !== $ilk['icerik']) {
                 throw new EYazismaException('Birleştirilen imzalar aynı içeriği taşımıyor.');
+            }
+        }
+
+        // Arşiv zaman damgası, imzacı ve sertifika/iptal verisinin tamamını kapsar; birleştirme bu kümeleri
+        // yeniden kurup damgayı bozar (docs/cades-standards.md §5). Damgalı imzalar birleştirilmez.
+        foreach ($parcalar as $parca) {
+            foreach ($parca['imzacilar'] as $imzaci) {
+                if (str_contains($imzaci, Der::oid(self::ARSIV_ZAMAN_DAMGASI_V2))) {
+                    throw new EYazismaException('Arşiv zaman damgası taşıyan imzalar birleştirilemez; damga imza bloğunun tamamına bağlıdır.');
+                }
             }
         }
 
@@ -223,8 +236,10 @@ final class Cades
 
     /**
      * @param  array{surum: int, ozetAlgoritmalari: list<string>, icerik: string, sertifikalar: list<string>, iptaller: list<string>, imzacilar: list<string>}  $parca
+     *
+     * @internal
      */
-    private static function kur(array $parca): string
+    public static function kur(array $parca): string
     {
         $imzaliVeri = Der::kodla(0x02, chr($parca['surum']))
             .Der::kume(0x31, $parca['ozetAlgoritmalari'])
@@ -238,8 +253,10 @@ final class Cades
 
     /**
      * @return array{surum: int, ozetAlgoritmalari: list<string>, icerik: string, sertifikalar: list<string>, iptaller: list<string>, imzacilar: list<string>}
+     *
+     * @internal
      */
-    private static function yapisi(string $imza): array
+    public static function yapisi(string $imza): array
     {
         $bilgi = Der::tek($imza);
         $ogeler = $bilgi['etiket'] === 0x30 ? Der::ogeler($bilgi['icerik']) : [];
